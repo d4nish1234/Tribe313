@@ -5,6 +5,7 @@ import { usePushRegistration } from '@/src/hooks/usePushRegistration';
 import { HeaderMenu } from '@/src/components/HeaderMenu';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useOnboarded } from '@/src/hooks/useOnboarded';
+import { useLeaderboardSync } from '@/src/hooks/useLeaderboardSync';
 
 // Training is the first screen; there's no Home tab.
 export const unstable_settings = { initialRouteName: 'training' };
@@ -12,6 +13,8 @@ export const unstable_settings = { initialRouteName: 'training' };
 export default function TabsLayout() {
   useAuthGate();
   usePushRegistration();
+  // Everyone's summary is kept up to date now, so the board is full on release.
+  useLeaderboardSync();
   const { isAdmin, firebaseUser } = useAuth();
   // First run on this phone: onboarding before the tabs. Render nothing while
   // the flag is read (a few ms) so Training doesn't flash and start its listeners.
@@ -51,6 +54,15 @@ export default function TabsLayout() {
         options={{
           title: 'Benchmark',
           tabBarIcon: ({ color, size }) => <Ionicons name="stopwatch" color={color as string} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="leaderboard"
+        options={{
+          title: 'Leaderboard',
+          // Not released yet: admins only, like Sunday Runs.
+          href: runs ? undefined : null,
+          tabBarIcon: ({ color, size }) => <Ionicons name="trophy" color={color as string} size={size} />,
         }}
       />
     </Tabs>

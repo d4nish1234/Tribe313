@@ -22,6 +22,8 @@ export async function purgeUserData(uid: string): Promise<{
 }> {
   // Benchmark profile plus its benchmarkSessions and benchmarkAssignments.
   await db.recursiveDelete(db.doc(`benchmarkProfiles/${uid}`));
+  // Their row on the leaderboard.
+  await db.doc(`leaderboard/${uid}`).delete();
 
   // Per-event queries rather than collection-group ones: those need a
   // collection-group index on requesterUid/driverUid, which we don't have.

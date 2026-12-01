@@ -16,6 +16,8 @@ exports.deactivateUser = (0, https_1.onCall)(async (req) => {
         expoPushToken: null,
         updatedAt: firestore_1.FieldValue.serverTimestamp(),
     });
+    // Off the leaderboard; their app puts them back if they're reinstated.
+    await admin_1.db.doc(`leaderboard/${targetUid}`).delete();
     return { ok: true };
 });
 //# sourceMappingURL=deactivate.js.map

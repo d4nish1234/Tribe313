@@ -9,9 +9,10 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { db } from '../firebase/config';
 import { resilient } from '../lib/live';
-import { assignmentsCol, profileRef, sessionsCol } from './data';
+import { assignmentsCol, leaderboardCol, leaderboardRef, profileRef, sessionsCol } from './data';
 import { toIsoDate } from './engine/format';
 import type { Assignment, BenchmarkProfile, Session } from './types';
+import type { LeaderboardEntry } from '../lib/leaderboard';
 
 export function useBenchmarkProfile(uid: string | undefined) {
   const [profile, setProfile] = useState<BenchmarkProfile | null | undefined>(undefined);
@@ -226,4 +227,46 @@ export function useEntryDraft(uid: string | undefined, key: string) {
   );
 
   return { loaded, draft, write, clear };
+}
+
+/** Every member's leaderboard summary (approved members can read them all). */
+export function useLeaderboard(enabled = true) {
+  const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    return resilient(
+      (ok, fail) =>
+        onSnapshot(
+          leaderboardCol(),
+          (snap) => {
+            ok();
+            setEntries(snap.docs.map((d) => ({ ...(d.data() as Omit<LeaderboardEntry, 'uid'>), uid: d.id })));
+          },
+          fail,
+        ),
+      () => setEntries((p) => p ?? []),
+    );
+  }, [enabled]);
+  return { loading: entries === null, entries: entries ?? [] };
+}
+
+/** Whether the member has hidden themself from the leaderboard (Settings). */
+export function useLeaderboardHidden(uid: string | undefined) {
+  const [hidden, setHidden] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (!uid) return;
+    return resilient(
+      (ok, fail) =>
+        onSnapshot(
+          leaderboardRef(uid),
+          (snap) => {
+            ok();
+            setHidden(snap.exists() && snap.data().hidden === true);
+          },
+          fail,
+        ),
+      () => setHidden((p) => p ?? false),
+    );
+  }, [uid]);
+  return { loading: hidden === undefined, hidden: hidden ?? false };
 }

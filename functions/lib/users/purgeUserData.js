@@ -20,6 +20,8 @@ const admin_1 = require("../lib/admin");
 async function purgeUserData(uid) {
     // Benchmark profile plus its benchmarkSessions and benchmarkAssignments.
     await admin_1.db.recursiveDelete(admin_1.db.doc(`benchmarkProfiles/${uid}`));
+    // Their row on the leaderboard.
+    await admin_1.db.doc(`leaderboard/${uid}`).delete();
     // Per-event queries rather than collection-group ones: those need a
     // collection-group index on requesterUid/driverUid, which we don't have.
     const events = await admin_1.db.collection('events').select().get();

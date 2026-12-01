@@ -14,9 +14,12 @@ import { AppVersion } from '@/src/components/AppVersion';
 import { DangerZone } from '@/src/components/DangerZone';
 import { AppButton } from '@/src/components/AppButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLeaderboardHidden } from '@/src/benchmark/hooks';
+import { setLeaderboardHidden } from '@/src/benchmark/data';
 
 export default function Settings() {
-  const { appUser, firebaseUser } = useAuth();
+  const { appUser, firebaseUser, isAdmin } = useAuth();
+  const board = useLeaderboardHidden(firebaseUser?.uid);
   const insets = useSafeAreaInsets();
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -132,6 +135,23 @@ export default function Settings() {
         </View>
         <Switch value={share} onValueChange={setShare} />
       </View>
+
+      {/* The leaderboard is admin-only until release, like its tab. Saves at once. */}
+      {isAdmin ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text>Show me on the leaderboard</Text>
+            <HelperText type="info">Your first name, last initial, score and levels gained. Changes straight away.</HelperText>
+          </View>
+          <Switch
+            value={!board.hidden}
+            disabled={board.loading}
+            onValueChange={(on) =>
+              setLeaderboardHidden(firebaseUser.uid, !on).catch(() => setSnack('Couldn’t change that. Try again.'))
+            }
+          />
+        </View>
+      ) : null}
 
       <AppButton onPress={save} loading={saving} style={{ marginTop: 8 }}>
         Save

@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   serverTimestamp,
@@ -19,6 +20,40 @@ export const assignmentsCol = (uid: string) =>
   collection(db, 'benchmarkProfiles', uid, 'benchmarkAssignments');
 
 type SessionInput = Omit<Session, 'createdAt' | 'updatedAt'>;
+
+/**
+ * The friendly leaderboard: one summary per member (`leaderboard/{uid}`),
+ * written by that member's app from their own benchmarks (useLeaderboardSync).
+ * Members can't read each other's benchmarks, only these summaries.
+ */
+export const leaderboardCol = () => collection(db, 'leaderboard');
+export const leaderboardRef = (uid: string) => doc(db, 'leaderboard', uid);
+
+export async function writeLeaderboardEntry(
+  uid: string,
+  entry: { name: string; score: number; maxScore: number; gained: number; testsDone: number; latestDate: string },
+): Promise<void> {
+  // Merge, so the member's "hidden" choice is kept.
+  await setDoc(leaderboardRef(uid), { ...entry, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+/** After the member deletes their last benchmark: off the board, but "hidden" is kept. */
+export async function clearLeaderboardStats(uid: string): Promise<void> {
+  const cleared = Object.fromEntries(STAT_FIELDS.map((f) => [f, deleteField()]));
+  await setDoc(leaderboardRef(uid), { ...cleared, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+const STAT_FIELDS = ['name', 'score', 'maxScore', 'gained', 'testsDone', 'latestDate'] as const;
+
+/**
+ * Settings: show or hide the member on the leaderboard. Hiding also removes
+ * their name and numbers, so other members can't read them at all; showing
+ * again lets useLeaderboardSync write them back.
+ */
+export async function setLeaderboardHidden(uid: string, hidden: boolean): Promise<void> {
+  const cleared = hidden ? Object.fromEntries(STAT_FIELDS.map((f) => [f, deleteField()])) : {};
+  await setDoc(leaderboardRef(uid), { ...cleared, hidden, updatedAt: serverTimestamp() }, { merge: true });
+}
 
 function sessionPayload(s: SessionInput) {
   // Firestore rejects `undefined`; normalise every result to number | null.

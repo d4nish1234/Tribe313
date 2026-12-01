@@ -1,0 +1,85 @@
+import {
+  boardName,
+  currentRound,
+  mostImproved,
+  topScore,
+  withMe,
+  type LeaderboardEntry,
+} from '../leaderboard';
+
+const e = (uid: string, over: Partial<LeaderboardEntry> = {}): LeaderboardEntry => ({
+  uid,
+  name: uid,
+  score: 10,
+  maxScore: 42,
+  gained: 0,
+  testsDone: 14,
+  latestDate: '2026-11-29',
+  ...over,
+});
+
+describe('boardName', () => {
+  it('shows a first name and last initial', () => {
+    expect(boardName('Hamza', 'ahmed')).toBe('Hamza A.');
+    expect(boardName(' Idris ', '')).toBe('Idris');
+    // A profile without a name never shows as a blank row.
+    expect(boardName('', '')).toBe('Member');
+  });
+});
+
+describe('currentRound', () => {
+  it('keeps benchmarks near the newest one, and drops hidden members', () => {
+    const list = [
+      e('a', { latestDate: '2026-11-29' }),
+      e('b', { latestDate: '2026-10-20' }), // 40 days before: still in
+      e('c', { latestDate: '2026-09-01' }), // long ago: out
+      e('d', { hidden: true }),
+    ];
+    expect(currentRound(list).map((x) => x.uid)).toEqual(['a', 'b']);
+    expect(currentRound([])).toEqual([]);
+  });
+});
+
+describe('mostImproved', () => {
+  it('ranks gains, ties share a place, and nobody is ranked for 0 or less', () => {
+    const { ranked, keepGoing } = mostImproved([
+      e('Ali', { gained: 3 }),
+      e('Bilal', { gained: 5 }),
+      e('Hamza', { gained: 3 }),
+      e('Zaki', { gained: 0 }),
+      e('Yusuf', { gained: -2 }),
+      e('Omar', { gained: 1 }),
+    ]);
+    expect(ranked.map((r) => [r.rank, r.entry.uid])).toEqual([
+      [1, 'Bilal'],
+      [2, 'Ali'],
+      [2, 'Hamza'],
+      [4, 'Omar'],
+    ]);
+    expect(keepGoing.map((x) => x.uid)).toEqual(['Yusuf', 'Zaki']);
+  });
+});
+
+describe('topScore', () => {
+  it('ranks the latest score', () => {
+    const ranked = topScore([e('a', { score: 20 }), e('b', { score: 31 }), e('c', { score: 20 })]);
+    expect(ranked.map((r) => [r.rank, r.entry.uid])).toEqual([
+      [1, 'b'],
+      [2, 'a'],
+      [2, 'c'],
+    ]);
+  });
+});
+
+describe('withMe', () => {
+  const ranked = topScore(Array.from({ length: 12 }, (_, i) => e(`m${i}`, { score: 40 - i })));
+  it('pins my row when I’m below the top places', () => {
+    const { rows, me } = withMe(ranked, 'm11');
+    expect(rows).toHaveLength(10);
+    expect(me?.rank).toBe(12);
+  });
+  it('doesn’t repeat my row when I’m in the top places', () => {
+    expect(withMe(ranked, 'm0').me).toBeNull();
+    expect(withMe(ranked, undefined).me).toBeNull();
+  });
+});
