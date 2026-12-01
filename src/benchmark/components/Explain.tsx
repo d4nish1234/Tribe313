@@ -81,9 +81,13 @@ function ExplainBody({ c }: { c: ExplainContent }) {
       ))}
       {c.standards?.length ? (
         <View style={styles.standards}>
+          <View style={styles.standardRow}>
+            <Text style={styles.standardLevel}>Level 1</Text>
+            <Text style={[styles.body, { flex: 1 }]}>Any result</Text>
+          </View>
           {c.standards.map((s, i) => (
             <View key={i} style={styles.standardRow}>
-              <Text style={[styles.standardLevel, i === 2 && { color: B.gold }]}>Level {i + 1}</Text>
+              <Text style={[styles.standardLevel, i === 2 && { color: B.gold }]}>Level {i + 2}</Text>
               <Text style={[styles.body, { flex: 1 }]}>{s}</Text>
             </View>
           ))}

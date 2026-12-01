@@ -78,6 +78,8 @@ export function formatChange(input: TestDef['input'], diff: number): string {
       return `${sign}${n} rep${n === 1 ? '' : 's'}`;
     case 'loops':
       return `${sign}${n} loop${n === 1 ? '' : 's'}`;
+    case 'loops100':
+      return `${sign}${Math.round(n * 100)} ft`;
     case 'lb':
       return `${sign}${n} lb`;
     case 'ft':
@@ -113,6 +115,11 @@ export function prefillFrom(
     const c = v.companion(key);
     if (c?.carries && typeof s.results[c.key] === 'number') results[c.key] = s.results[c.key] as number;
     if (key === 'splat') wallSquatFaults = [...(s.wallSquatFaults ?? [])];
+  }
+  // The lane is the gym's, so it comes from the latest benchmark that set one.
+  if (v.lane) {
+    const s = same.find((x) => typeof x.results?.[v.lane!.key] === 'number');
+    if (s) results[v.lane.key] = s.results[v.lane.key] as number;
   }
   return { results, from, wallSquatFaults };
 }

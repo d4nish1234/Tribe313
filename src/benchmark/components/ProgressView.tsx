@@ -195,7 +195,7 @@ export function ProgressView({
   );
 }
 
-/** "6 reps · Foundation", or a note that the latest benchmark skipped this test. */
+/** "6 reps · Level 1", or a note that the latest benchmark skipped this test. */
 function planSubtitle(v: BenchmarkVersion, key: string, latest: Session): string {
   const result = displayResult(v, key, latest);
   const level = v.levelFor(key, latest);
@@ -296,15 +296,30 @@ function TrendRow({
   );
 }
 
-function BenchmarkRow({ s, first, onPress }: { s: Session; first: boolean; onPress?: () => void }) {
+/** One past benchmark: date, bodyweight, tests done and score, plus the change since `previous`. */
+export function BenchmarkRow({
+  s,
+  first,
+  previous,
+  onPress,
+}: {
+  s: Session;
+  first: boolean;
+  /** The benchmark before this one, to show "+3 points". */
+  previous?: Session;
+  onPress?: () => void;
+}) {
   const sc = scoreSession(s);
+  const before = previous ? scoreSession(previous) : null;
+  const diff = sc && before ? sc.score - before.score : null;
+  const change = diff == null ? '' : diff === 0 ? ' · same score' : ` · ${diff > 0 ? '+' : '−'}${Math.abs(diff)} points`;
   return (
     <CardRow
       first={first}
       onPress={onPress}
       accessibilityHint={onPress ? 'Opens this benchmark to edit or delete it.' : undefined}
       title={formatDate(s.date)}
-      subtitle={`${s.bodyweight} lb${sc ? ` · ${sc.tested}/${sc.total} tests` : ''}${
+      subtitle={`${s.bodyweight} lb${sc ? ` · ${sc.tested}/${sc.total} tests` : ''}${change}${
         s.version !== LATEST_VERSION ? ` · v${s.version}` : ''
       }`}
       right={

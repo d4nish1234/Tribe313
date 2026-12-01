@@ -9,12 +9,13 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { getVersion, latestVersion } from '@/src/benchmark/registry';
 import { useBenchmarkProfile, useBenchmarkSessions, useEntryDraft, type EntryDraft } from '@/src/benchmark/hooks';
 import { deleteSession, saveSession } from '@/src/benchmark/data';
-import { formatDate, formatFtIn, formatValue, fromIsoDate, toIsoDate } from '@/src/benchmark/engine/format';
+import { formatDate, formatFeet, formatFtIn, formatValue, fromIsoDate, toIsoDate } from '@/src/benchmark/engine/format';
 import { prefillFrom } from '@/src/benchmark/engine/progress';
 import { shortDate } from '@/src/benchmark/components/Charts';
 import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/components/Explain';
 import { CrossfadeThumb, testExplainContent } from '@/src/benchmark/components/Bits';
 import { PickerSheet } from '@/src/benchmark/components/PickerSheet';
+import { TimerSheet } from '@/src/benchmark/components/TimerSheet';
 import { B, TAP } from '@/src/benchmark/theme';
 import type { BenchmarkVersion, Session } from '@/src/benchmark/types';
 import { AppButton } from '@/src/components/AppButton';
@@ -74,6 +75,9 @@ function Entry() {
   const { loaded: draftLoaded, draft, write: writeDraft, clear: clearDraft } = useEntryDraft(uid, draftKey);
 
   const [picking, setPicking] = useState<string | null>(null);
+  // The test being timed stays set while the sheet animates closed.
+  const [timing, setTiming] = useState<string | null>(null);
+  const [timerOpen, setTimerOpen] = useState(false);
   const [showDate, setShowDate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -159,7 +163,18 @@ function Entry() {
     update({ results: { ...form.results, [key]: value }, carried });
   };
   const carried = form.carried ?? {};
-  const carriedCount = Object.keys(carried).filter((k) => form.results[k] != null).length;
+  const lane = (v?.lane && form.results[v.lane.key]) || v?.lane?.fallback || 0;
+
+  // Distances entered today were counted in lengths of the lane, so a new
+  // lane length scales them. "Same as" results keep last time's distance.
+  const changeLane = (next: number) => {
+    if (!v?.lane) return;
+    const scale = (key: string, test: string) => {
+      const x = form.results[key];
+      return typeof x === 'number' && !carried[test] ? { [key]: Math.round(((x * next) / lane) * 100) / 100 } : {};
+    };
+    update({ results: { ...form.results, [v.lane.key]: next, ...scale('sled', 'sled'), ...scale('farmerft', 'farmer') } });
+  };
 
   // What's changed since the last save.
   const changed = useMemo(() => {
@@ -183,74 +198,128 @@ function Entry() {
   // last time's numbers would show progress that never happened.
   const nothingNew = !saved && changed.newCount === 0;
 
-  const save = async () => {
-    if (!uid || !v) return;
-    if (form.bodyweight == null) return Alert.alert('Add your bodyweight', 'Bodyweight is needed to score some tests.');
-    if (!hasAnyResult) return Alert.alert('Add a result', 'Enter at least one test result first.');
-    if (typeof form.results.bj === 'number' && form.heightIn == null)
-      return Alert.alert('Add your height', 'The broad jump is scored against your height.');
+  const collides = sessions.some((s) => s.date === date && s.date !== savedDate);
+  // Why the benchmark can't save yet, or null when it can.
+  const blocker = !v
+    ? 'This benchmark can’t be changed'
+    : nothingNew
+      ? 'Enter a result from today'
+      : form.bodyweight == null
+        ? 'Add your bodyweight to save'
+        : typeof form.results.bj === 'number' && form.heightIn == null
+          ? 'Add your height to save the broad jump'
+          : null;
+  const [saveError, setSaveError] = useState(false);
+  const deleting = useRef(false);
+  // The form as it is now, for a save that finishes after more changes.
+  const latest = useRef(form);
+  useEffect(() => {
+    latest.current = form;
+  });
 
-    const moving = savedDate !== null && date !== savedDate;
-    const collides = sessions.some((s) => s.date === date && s.date !== savedDate);
-    if (collides) {
-      const ok = await new Promise<boolean>((resolve) =>
-        Alert.alert(
-          'Replace that benchmark?',
-          `You already have a benchmark on ${formatDate(date)}. Saving will replace it.`,
-          [
-            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-            { text: 'Replace', style: 'destructive', onPress: () => resolve(true) },
-          ],
-        ),
-      );
-      if (!ok) return;
-    }
-
+  /**
+   * Saves the form as it is now. Called by auto-save shortly after each
+   * change. An offline write stays queued on the phone, so it gives up
+   * waiting after a few seconds instead of spinning.
+   */
+  const persist = async (f: Form = form, d: string = date) => {
+    // A save that lands after Delete would bring the benchmark back.
+    if (!uid || !v || f.bodyweight == null || deleting.current) return;
+    const moving = savedDate !== null && d !== savedDate;
     setSaving(true);
     try {
-      await saveSession({
+      const write = saveSession({
         uid,
         name: appUser ? `${appUser.firstName} ${appUser.lastName}`.trim() : '',
         session: {
-          date,
+          date: d,
           version,
-          bodyweight: form.bodyweight,
-          heightIn: form.heightIn,
+          bodyweight: f.bodyweight,
+          heightIn: f.heightIn,
           results: {
-            ...Object.fromEntries(v.logOrder.map((k) => [k, form.results[k] ?? null])),
-            ...Object.fromEntries(v.extraKeys.map((k) => [k, form.results[k] ?? null])),
+            ...Object.fromEntries(v.logOrder.map((k) => [k, f.results[k] ?? null])),
+            ...Object.fromEntries(v.extraKeys.map((k) => [k, f.results[k] ?? null])),
             // A second number goes with its test: saved as shown when left alone
             // (bodyweight, 5 reps, …), and dropped when the test was cleared.
             ...Object.fromEntries(
               v.logOrder.flatMap((k) => {
                 const c = v.companion(k);
                 if (!c) return [];
-                if (typeof form.results[k] !== 'number') return [[c.key, null]];
-                return [[c.key, form.results[c.key] ?? c.fallback(form.bodyweight)]];
+                if (typeof f.results[k] !== 'number') return [[c.key, null]];
+                return [[c.key, f.results[c.key] ?? c.fallback(f.bodyweight)]];
               }),
             ),
+            // The lane as shown, when a lane test was done.
+            ...(v.lane && (typeof f.results.sled === 'number' || typeof f.results.farmer === 'number')
+              ? { [v.lane.key]: f.results[v.lane.key] ?? v.lane.fallback }
+              : {}),
           },
-          wallSquatFaults: form.wallSquatFaults,
+          wallSquatFaults: f.wallSquatFaults,
         },
         previousDate: savedDate,
         isNew: savedDate === null,
         // Only touch the profile height if it was changed here or was never set.
         profileHeightIn:
-          form.heightIn != null && (form.heightIn !== (saved?.heightIn ?? null) || profile?.heightIn == null)
-            ? form.heightIn
+          f.heightIn != null && (f.heightIn !== (saved?.heightIn ?? null) || profile?.heightIn == null)
+            ? f.heightIn
             : undefined,
       });
-      clearDraft(draftKey);
-      if (moving || savedDate === null) clearDraft(date);
-      setSavedDate(date);
-      setSaved({ ...form, results: { ...form.results }, wallSquatFaults: [...form.wallSquatFaults] });
-      setToast('Saved ✓');
-    } catch (e: any) {
-      Alert.alert('Couldn’t save', `${e?.message ?? e}\n\nYour results are kept on this phone. Try again.`);
+      // With no signal the write waits in memory, and closing the app loses it,
+      // so the phone copy stays until the server has it.
+      const landed = await Promise.race([
+        write.then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 6000)),
+      ]);
+      const dropPhoneCopy = () => {
+        // Unless something changed while this was saving.
+        if (latest.current !== f) return;
+        clearDraft(draftKey);
+        if (moving || savedDate === null) clearDraft(d);
+      };
+      if (landed) dropPhoneCopy();
+      else write.then(dropPhoneCopy).catch(() => setSaveError(true));
+      setSavedDate(d);
+      setSaved({ ...f, results: { ...f.results }, wallSquatFaults: [...f.wallSquatFaults] });
+      setSaveError(false);
+      setToast(landed ? 'Saved ✓' : 'Saved on this phone. It uploads when you have signal.');
+    } catch {
+      setSaveError(true);
     } finally {
       setSaving(false);
     }
   };
+
+  // Auto-save: a moment after the last change, unless something blocks it or
+  // the date now clashes with another benchmark (that needs a yes first).
+  const canAutoSave = ready && !readOnly && !saving && dirty && !blocker && !collides && !saveError;
+  useEffect(() => {
+    if (!canAutoSave) return;
+    const t = setTimeout(() => void persist(), 700);
+    return () => clearTimeout(t);
+    // persist reads this render's form and date; it changes every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canAutoSave, form, date]);
+
+  // Leaving within that moment still saves.
+  const flush = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    flush.current = canAutoSave ? () => void persist() : null;
+  });
+  useEffect(() => () => flush.current?.(), []);
+
+  const replaceAndSave = () =>
+    Alert.alert(
+      'Replace that benchmark?',
+      `You already have a benchmark on ${formatDate(date)}. Saving will replace it.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Replace', style: 'destructive', onPress: () => void persist() },
+      ],
+    );
+
+  // Tests done today: entered or confirmed, not still "Same as" last time.
+  const total = v?.logOrder.length ?? 0;
+  const done = (v?.logOrder ?? []).filter((k) => typeof form.results[k] === 'number' && !carried[k]).length;
 
   const remove = () => {
     if (!uid || !savedDate) return;
@@ -260,11 +329,13 @@ function Entry() {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
+          deleting.current = true;
           try {
             await deleteSession(uid, savedDate);
             clearDraft(savedDate);
             router.back();
           } catch (e: any) {
+            deleting.current = false;
             Alert.alert('Couldn’t delete', String(e?.message ?? e));
           }
         },
@@ -288,7 +359,7 @@ function Entry() {
   }
 
   const pickerKey = picking;
-  const pickerSpec = pickerKey && v ? v.picker(pickerKey) : null;
+  const pickerSpec = pickerKey && v ? v.picker(pickerKey, { results: form.results }) : null;
   const pickingCompanion =
     v && pickerKey ? v.logOrder.map((k) => v.companion(k)).find((c) => c?.key === pickerKey) : null;
   const pickerValue =
@@ -296,7 +367,9 @@ function Entry() {
       ? form.bodyweight
       : pickerKey === 'height'
         ? form.heightIn
-        : pickingCompanion
+        : pickerKey === v?.lane?.key
+          ? lane
+          : pickingCompanion
           ? (form.results[pickingCompanion.key] ?? pickingCompanion.fallback(form.bodyweight))
           : pickerKey
             ? (form.results[pickerKey] ?? null)
@@ -396,6 +469,26 @@ function Entry() {
               label="Height"
             />
           </View>
+          {v?.lane ? (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.fieldRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.fieldLabel}>Lane length</Text>
+                  <Text style={styles.muted}>For the sled and farmer’s carry, one way</Text>
+                </View>
+                <ResultBox
+                  text={formatFeet(lane)}
+                  unsaved={
+                    (typeof form.results.sled === 'number' || typeof form.results.farmer === 'number') &&
+                    lane !== (saved?.results[v.lane.key] ?? null)
+                  }
+                  onPress={() => !readOnly && setPicking(v.lane!.key)}
+                  label="Lane length"
+                />
+              </View>
+            </>
+          ) : null}
         </View>
 
         {v ? (
@@ -425,6 +518,15 @@ function Entry() {
                       <View style={{ flex: 1 }}>
                         <Text style={styles.testName}>{t.name}</Text>
                         {note ? <Text style={styles.muted}>{note}</Text> : null}
+                        {v.timer(key) && !readOnly ? (
+                          <InfoLink
+                            label="⏱ Timer"
+                            onPress={() => {
+                              setTiming(key);
+                              setTimerOpen(true);
+                            }}
+                          />
+                        ) : null}
                         {sameAs ? <Text style={styles.sameAs}>Same as {shortDate(sameAs)}</Text> : null}
                       </View>
                       <ResultBox
@@ -497,21 +599,42 @@ function Entry() {
 
       {!readOnly ? (
         <View style={[styles.saveBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <AppButton
-            loading={saving}
-            disabled={saving || !dirty || nothingNew}
-            onPress={save}
+          <View style={styles.rowBetween}>
+            <Text style={styles.progressText}>
+              {done === total ? `All ${total} tests done ✓` : `${done} of ${total} tests done`}
+            </Text>
+            <Text style={styles.muted}>
+              {saving
+                ? 'Saving…'
+                : saveError
+                  ? 'Not saved yet'
+                  : collides
+                    ? ''
+                    : blocker && (dirty || nothingNew)
+                      ? blocker
+                      : saved && !dirty
+                        ? 'Saved ✓'
+                        : ''}
+            </Text>
+          </View>
+          <View
+            style={styles.track}
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Tests done"
+            accessibilityValue={{ min: 0, max: total, now: done }}
           >
-            {nothingNew
-              ? 'Enter a result from today'
-              : !dirty
-                ? 'All saved ✓'
-                : !saved && carriedCount > 0
-                  ? `Save ${changed.newCount} new + ${carriedCount} same`
-                  : changed.newCount > 0
-                    ? `Save ${changed.newCount} new result${changed.newCount === 1 ? '' : 's'}`
-                    : 'Save changes'}
-          </AppButton>
+            <View style={[styles.fill, { width: `${total ? (done / total) * 100 : 0}%` }]} />
+          </View>
+          {collides ? (
+            <AppButton onPress={replaceAndSave} disabled={saving}>
+              {`Replace the ${shortDate(date)} benchmark`}
+            </AppButton>
+          ) : saveError ? (
+            <AppButton variant="secondary" onPress={() => void persist()} disabled={saving}>
+              Try saving again
+            </AppButton>
+          ) : null}
         </View>
       ) : null}
 
@@ -525,8 +648,25 @@ function Entry() {
         onDone={(val) => {
           if (pickerKey === 'bw') update({ bodyweight: val });
           else if (pickerKey === 'height') update({ heightIn: val });
+          else if (pickerKey === v?.lane?.key && val != null) changeLane(val);
           else if (pickerKey) setResult(pickerKey, val);
           setPicking(null);
+        }}
+      />
+
+      <TimerSheet
+        visible={timerOpen}
+        title={timing && v ? v.tests[timing].name : ''}
+        timer={timing && v ? v.timer(timing) : null}
+        onClose={() => setTimerOpen(false)}
+        onResult={(secs) => {
+          if (timing) setResult(timing, secs);
+          setTimerOpen(false);
+        }}
+        onEnter={() => {
+          setTimerOpen(false);
+          // Let the timer sheet close before the picker opens over it.
+          setTimeout(() => setPicking(timing), 350);
         }}
       />
 
@@ -643,6 +783,9 @@ const styles = StyleSheet.create({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12, paddingLeft: 68 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { backgroundColor: B.background },
+  progressText: { fontSize: 15, fontWeight: '600', color: B.text },
+  track: { height: 8, borderRadius: 4, backgroundColor: B.border, overflow: 'hidden', marginTop: 8, marginBottom: 4 },
+  fill: { height: 8, borderRadius: 4, backgroundColor: B.green },
   saveBar: {
     position: 'absolute',
     left: 0,

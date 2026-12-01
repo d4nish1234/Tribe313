@@ -4,7 +4,7 @@ export default {
   expo: {
     name: IS_DEV ? "Tribe313 (Dev)" : "Tribe313",
     slug: "tribe313",
-    version: "1.2.2",
+    version: "1.2.3",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "tribe313",
@@ -75,6 +75,8 @@ export default {
       ],
       "@react-native-community/datetimepicker",
       "./plugins/withOptionalPortrait",
+      // The timer only plays beeps: no microphone permission on either platform.
+      ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
     ],
     extra: {
       eas: {

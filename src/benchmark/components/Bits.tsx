@@ -12,7 +12,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { LEVEL_SHORT } from '../engine/format';
+import { LEVEL_LONG, LEVEL_SHORT } from '../engine/format';
 import { withWeights } from '../engine/weights';
 import { photoSource } from '../photos';
 import { B } from '../theme';
@@ -99,22 +99,19 @@ export function CrossfadeThumb({
   );
 }
 
-/** Three small bars; gold at Level 3. */
+/** Four small bars, one per level (Level 1 = did the test); gold at Level 4. */
 export function LevelBars({ level }: { level: Level | null }) {
-  const n = level ?? 0;
+  // Internal level 0–3 shows as Level 1–4: doing the test fills the first bar.
+  const n = level === null ? 0 : level + 1;
   return (
-    <View
-      style={styles.bars}
-      accessible
-      accessibilityLabel={level === null ? 'Not tested' : level === 0 ? 'Foundation' : `Level ${level}`}
-    >
-      {[1, 2, 3].map((i) => (
+    <View style={styles.bars} accessible accessibilityLabel={level === null ? 'Not tested' : LEVEL_LONG[level]}>
+      {[1, 2, 3, 4].map((i) => (
         <View
           key={i}
           style={[
             styles.bar,
-            { height: 6 + i * 4 },
-            i <= n && { backgroundColor: n === 3 ? B.gold : B.green },
+            { height: 4 + i * 3 },
+            i <= n && { backgroundColor: n === 4 ? B.gold : B.green },
           ]}
         />
       ))}
@@ -122,7 +119,7 @@ export function LevelBars({ level }: { level: Level | null }) {
   );
 }
 
-/** F / L1 / L2 / L3 chip. */
+/** L1–L4 chip. */
 export function LevelBadge({ level }: { level: Level | null }) {
   if (level === null) return <Text style={styles.dash}>—</Text>;
   const gold = level === 3;

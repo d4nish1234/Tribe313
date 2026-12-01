@@ -72,6 +72,9 @@ function BenchmarkHome() {
               }`
             : 'No benchmarks yet.'}
         </Text>
+        {sessions.length > 0 ? (
+          <InfoLink light label="See past benchmarks" onPress={() => router.push('/benchmark/history')} />
+        ) : null}
       </View>
 
       <AppButton

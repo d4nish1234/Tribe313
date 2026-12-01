@@ -65,7 +65,7 @@ export function firstAndLatest(sessions: Session[]): {
 
 /**
  * Scored test keys ordered weakest first. An untested test is treated as
- * Foundation (it gets the "Reach L1" plan) but ranks after tested Foundation
+ * the lowest level (it gets the "Reach L2" plan) but ranks after tested lowest-level
  * tests, since we know those are weak.
  */
 export function weakestFirst(s: Session, keys?: string[]): string[] {

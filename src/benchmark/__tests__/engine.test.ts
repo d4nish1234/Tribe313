@@ -3,7 +3,7 @@ import { getVersion, LATEST_VERSION } from '../registry';
 import { scoreSession, weakestFirst } from '../engine/score';
 import { buildWorkouts } from '../engine/workouts';
 import { explainSets, tokenize } from '../engine/explain';
-import { formatFtIn, formatTime, formatValue } from '../engine/format';
+import { LEVEL_LONG, LEVEL_SHORT, formatFtIn, formatTime, formatValue } from '../engine/format';
 import { buildReportHtml } from '../engine/report';
 import { displayResult } from '../components/display';
 import type { Session } from '../types';
@@ -94,11 +94,33 @@ describe('v1 scoring', () => {
   });
 
   describe('second numbers: each level is a fixed target of both', () => {
-    it('the carry distance picker shows metres beside feet, on the same row', () => {
-      const col = v1.picker('farmerft').columns[0];
+    it('the lane picker shows metres beside feet, on the same row', () => {
+      const col = v1.picker('lane').columns[0];
       expect(col.label).toBe('ft');
-      expect(col.alt?.(200)).toBe('61 m');
-      expect(col.values).toContain(200);
+      expect(col.alt?.(50)).toBe('15 m');
+    });
+
+    it('sled and carry count lengths of the lane and store the distance', () => {
+      const lane25 = { results: { lane: 25 } };
+      const sled = v1.picker('sled', lane25);
+      // 5 lengths of a 25 ft lane = 125 ft = 1.25 loops of 100 ft.
+      expect(sled.toValue([5])).toBe(1.25);
+      expect(sled.fromValue(1.25)).toEqual([5]);
+      expect(sled.columns[0].alt?.(5)).toBe('125 ft (38 m)');
+      const carry = v1.picker('farmerft', lane25);
+      expect(carry.toValue([4])).toBe(100);
+      expect(carry.fromValue(200)).toEqual([8]);
+      // No lane saved yet: 50 ft, the old fixed lane.
+      expect(v1.picker('sled').toValue([2])).toBe(1);
+      // 0 lengths can be logged (did the test, Level 1).
+      expect(v1.picker('sled').columns[0].values[0]).toBe(0);
+      expect(v1.picker('sled').toValue([0])).toBe(0);
+    });
+
+    it('sled: 2.5 old loops (250 ft) now counts as such', () => {
+      expect(lvl('sled', { sled: 2.5 })).toBe(1);
+      expect(lvl('sled', { sled: 3 })).toBe(2);
+      expect(displayResult(v1, 'sled', base({ sled: 1.25 }))).toBe('125 ft (38 m)');
     });
 
     // Bodyweight 200 lb.
@@ -121,10 +143,19 @@ describe('v1 scoring', () => {
       expect(lvl('dl', { dl: 290, dlreps: 5 })).toBe(0);
     });
 
-    it('farmer’s carry: the weight only counts for 200 ft or more', () => {
+    it('farmer’s carry: Level 2 and 3 need 100 ft, Level 4 needs 200 ft', () => {
       expect(lvl('farmer', { farmer: 200, farmerft: 200 })).toBe(2);
-      expect(lvl('farmer', { farmer: 200, farmerft: 300 })).toBe(2);
-      expect(lvl('farmer', { farmer: 300, farmerft: 150 })).toBe(0);
+      expect(lvl('farmer', { farmer: 200, farmerft: 100 })).toBe(2);
+      expect(lvl('farmer', { farmer: 300, farmerft: 300 })).toBe(3);
+      // Heavy enough for Level 4, far enough only for Level 3.
+      expect(lvl('farmer', { farmer: 300, farmerft: 150 })).toBe(2);
+      expect(lvl('farmer', { farmer: 300, farmerft: 75 })).toBe(0);
+      // Saved with a lane (so after the distance was asked) but no distance: Level 1.
+      expect(lvl('farmer', { farmer: 300, lane: 50 })).toBe(0);
+      // Saved before it was asked: the old 200 ft test.
+      expect(lvl('farmer', { farmer: 300 })).toBe(3);
+      expect(v1.companion('farmer')!.fallback(200)).toBeNull();
+      expect(v1.goal('farmer', base({ farmer: 300, lane: 50 }))).toBe('Add how far you carried it to see your level.');
     });
 
     it('sled: loops only count with your bodyweight or more on the sled', () => {
@@ -144,7 +175,7 @@ describe('v1 scoring', () => {
       const s = (results: Record<string, number>) => base(results);
       expect(v1.goal('bench', s({ bench: 12, benchlb: 135 }))).toMatch(/under your bodyweight/);
       expect(v1.goal('dl', s({ dl: 500, dlreps: 3 }))).toBe('Lift 300 lb for 5 reps. 3 reps doesn’t count yet.');
-      expect(v1.goal('farmer', s({ farmer: 300, farmerft: 100 }))).toMatch(/100 ft \(30 m\) doesn’t count yet/);
+      expect(v1.goal('farmer', s({ farmer: 300, farmerft: 150 }))).toBe('Carry 300 lb for 200 ft (61 m). 150 ft (46 m) doesn’t count yet.');
     });
 
     it('shows both numbers', () => {
@@ -228,20 +259,20 @@ describe('goals', () => {
   it('weight goals use this benchmark’s bodyweight', () => {
     // 200 lb: Level 2 is 200 lb in total, 100 lb in each hand.
     expect(v1.goal('farmer', base({ farmer: 160 }))).toBe(
-      'Carry 200 lb for 200 ft (100 lb in each hand). That’s 40 lb more.',
+      'Carry 200 lb, 100 lb in each hand, for 100 ft (30 m). That’s 40 lb more.',
     );
     // 183 lb: Level 1 is 137.25 lb, so 70 lb in each hand.
     expect(v1.goal('farmer', base({ farmer: 100 }, { bodyweight: 183 }))).toBe(
-      'Carry 140 lb for 200 ft (70 lb in each hand). That’s 40 lb more.',
+      'Carry 140 lb, 70 lb in each hand, for 100 ft (30 m). That’s 40 lb more.',
     );
     expect(v1.goal('bench', base({ bench: 3 }, { bodyweight: 187 }))).toBe(
       'Do 5 reps with 185 lb on the bar. That’s 2 more.',
     );
-    expect(v1.goal('sled', base({ sled: 1 }))).toBe('Do 3 loops in 1 minute. That’s 2 more.');
+    expect(v1.goal('sled', base({ sled: 1 }))).toBe('Cover 300 ft (91 m) in 1 minute. That’s 200 ft more.');
   });
 
   it('level 3 and untested', () => {
-    expect(v1.goal('pull', base({ pull: 25 }))).toContain('Level 3');
+    expect(v1.goal('pull', base({ pull: 25 }))).toContain('Level 4');
     expect(v1.goal('pull', base({}))).toBe('Do this test to see your goal.');
   });
 });
@@ -317,6 +348,14 @@ describe('explain', () => {
   });
 });
 
+describe('levels on screen', () => {
+  it('are numbered 1–4: Level 1 means the test was done', () => {
+    expect(LEVEL_LONG[v1.levelFor('pull', base({ pull: 0 }))!]).toBe('Level 1');
+    expect(LEVEL_LONG[v1.levelFor('pull', base({ pull: 20 }))!]).toBe('Level 4');
+    expect(LEVEL_SHORT).toEqual(['L1', 'L2', 'L3', 'L4']);
+  });
+});
+
 describe('standards and notes', () => {
   it('fills in weights and height when known', () => {
     expect(v1.standardsFor('dl', { bodyweight: 185 })).toEqual([
@@ -325,7 +364,7 @@ describe('standards and notes', () => {
       '465 lb for 5 reps (2.5× your bodyweight)',
     ]);
     expect(v1.standardsFor('farmer', { bodyweight: 200 })![0]).toBe(
-      '150 lb in total for 200 ft, 75 lb in each hand (75% of your bodyweight)',
+      '150 lb in total for 100 ft (30 m), 75 lb in each hand (75% of your bodyweight)',
     );
     expect(v1.standardsFor('bench', { bodyweight: 187 })![0]).toBe('5 reps at 185 lb');
     expect(v1.standardsFor('bj', { bodyweight: null, heightIn: 70 })![0]).toBe('5′ 10″ (Your height)');
@@ -337,8 +376,8 @@ describe('standards and notes', () => {
   });
 
   it('entry notes show targets for the weighed tests', () => {
-    expect(v1.entryNote('dl', 200)).toBe('5 reps or more · L1 300 · L2 400 · L3 500 lb');
-    expect(v1.entryNote('farmer', 200)).toBe('Total of both hands, 200 ft · L1 150 · L2 200 · L3 300 lb');
+    expect(v1.entryNote('dl', 200)).toBe('5 reps or more · L2 300 · L3 400 · L4 500 lb');
+    expect(v1.entryNote('farmer', 200)).toBe('Total of both hands · L2 150 · L3 200 · L4 300 lb');
     expect(v1.entryNote('bench', 200)).toBe('Reps with 200 lb or more on the bar (your bodyweight)');
     expect(v1.entryNote('dl', null)).toContain('Add your bodyweight');
     expect(v1.entryNote('pull', 200)).toBeNull();
@@ -392,7 +431,7 @@ describe('displayResult', () => {
     expect(displayResult(v1, 'ws1', base({ ws1l: 65, ws1r: 50 }))).toBe('Left 1:05 · Right 0:50');
     expect(displayResult(v1, 'ws1', base({ ws1l: 65 }))).toBe('Left 1:05 · Right —');
     expect(displayResult(v1, 'ws1', base({}))).toBeNull();
-    expect(displayResult(v1, 'sled', base({ sled: 3 }))).toBe('3 loops');
+    expect(displayResult(v1, 'sled', base({ sled: 3 }))).toBe('300 ft (91 m)');
   });
 });
 

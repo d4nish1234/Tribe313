@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
+import type { TimerKind } from '@/src/lib/timer';
 
 export type Level = 0 | 1 | 2 | 3;
 
@@ -15,14 +16,16 @@ export const PLAN_KEYS: PlanKey[] = [
   'Hold Level 3',
 ];
 
+/** On screen, levels are numbered from 1 (see LEVEL_LONG); the keys keep the data's names. */
 export const PLAN_LABELS: Record<PlanKey, string> = {
-  'Foundation -> Level 1': 'Reach L1',
-  'Level 1 -> Level 2': 'Reach L2',
-  'Level 2 -> Level 3': 'Reach L3',
-  'Hold Level 3': 'Keep L3',
+  'Foundation -> Level 1': 'Reach L2',
+  'Level 1 -> Level 2': 'Reach L3',
+  'Level 2 -> Level 3': 'Reach L4',
+  'Hold Level 3': 'Keep L4',
 };
 
-export type InputKind = 'in' | 'ftin' | 'lb' | 'reps' | 'ft' | 'time' | 'loops';
+/** `loops100`: loops of 100 ft (the sled), stored as a decimal and shown in feet. */
+export type InputKind = 'in' | 'ftin' | 'lb' | 'reps' | 'ft' | 'time' | 'loops' | 'loops100';
 
 /** A drawn picture for tests the photo library has nothing for. */
 export type FigureKind = 'wallsit' | 'wallsit1' | 'wallsquat' | 'sled';
@@ -174,8 +177,15 @@ export interface BenchmarkVersion {
   standardsFor: (key: string, ctx: { bodyweight: number | null; heightIn?: number | null }) => string[] | null;
   /** The grey line under a test on the New benchmark screen, or null. */
   entryNote: (key: string, bodyweight: number | null) => string | null;
-  /** Picker for a logged test key, or 'bw' / 'height'. */
-  picker: (key: string) => PickerSpec;
+  /**
+   * Picker for a logged test key, a second number, or 'bw' / 'height' / the
+   * lane. `results` gives the benchmark's lane length for the lane-based ones.
+   */
+  picker: (key: string, ctx?: { results?: Record<string, number | null> }) => PickerSpec;
+  /** The in-app timer for a logged test: a stopwatch for holds, a countdown for timed efforts, or none. */
+  timer: (key: string) => TimerKind | null;
+  /** The lane length (ft) the sled and carry use, saved once per benchmark in `results`. */
+  lane: { key: string; fallback: number } | null;
   pickerDefault: (key: string) => number;
   explainer: (key: string, ctx?: { coachName?: string }) => Explainer;
   /** Every exercise string in the plans and drills, for coach autocomplete. */

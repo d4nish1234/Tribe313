@@ -44,6 +44,7 @@ export default function RootLayout() {
                 <Stack.Screen name="admin/series/[id]" dangerouslySingular options={{ headerShown: true, title: 'Recurring event', headerBackTitle: 'Back' }} />
                 <Stack.Screen name="benchmark/entry/[date]" dangerouslySingular options={{ headerShown: true, title: 'Benchmark', headerBackTitle: 'Back' }} />
                 <Stack.Screen name="benchmark/progress" dangerouslySingular options={{ headerShown: true, title: 'Progress', headerBackTitle: 'Back' }} />
+                <Stack.Screen name="benchmark/history" dangerouslySingular options={{ headerShown: true, title: 'Past benchmarks', headerBackTitle: 'Back' }} />
                 <Stack.Screen name="benchmark/coach/index" dangerouslySingular options={{ headerShown: true, title: 'Coach', headerBackTitle: 'Back' }} />
                 <Stack.Screen name="benchmark/coach/[uid]" dangerouslySingular options={{ headerShown: true, title: 'Member', headerBackTitle: 'Back' }} />
               </Stack>

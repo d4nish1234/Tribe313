@@ -41,6 +41,8 @@ export function formatValue(input: TestDef['input'], value: number | null | unde
       return `${value} rep${value === 1 ? '' : 's'}`;
     case 'loops':
       return `${value} loop${value === 1 ? '' : 's'}`;
+    case 'loops100':
+      return formatFeet(Math.round(value * 100));
     case 'lb':
       return `${value} lb`;
     case 'ft':
@@ -79,5 +81,10 @@ export function fromIsoDate(iso: string): Date {
   return new Date(y, m - 1, d);
 }
 
-export const LEVEL_SHORT = ['F', 'L1', 'L2', 'L3'] as const;
-export const LEVEL_LONG = ['Foundation', 'Level 1', 'Level 2', 'Level 3'] as const;
+/**
+ * What members see for each scored level. Internally a level is 0–3 (and
+ * scores 0–3 points); on screen it's Level 1–4, so Level 1 means "did the
+ * test" and nobody starts at a level called Foundation.
+ */
+export const LEVEL_SHORT = ['L1', 'L2', 'L3', 'L4'] as const;
+export const LEVEL_LONG = ['Level 1', 'Level 2', 'Level 3', 'Level 4'] as const;

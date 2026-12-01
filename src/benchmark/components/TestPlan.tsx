@@ -104,10 +104,10 @@ export function WeightNote({ latest }: { latest: Session | null }) {
 // abbreviated line: four options don't fit one line each on a phone, and
 // Paper's SegmentedButtons truncates its labels to "Reach…".
 const PLAN_PARTS: Record<PlanKey, [string, string]> = {
-  'Foundation -> Level 1': ['Reach', 'Level 1'],
-  'Level 1 -> Level 2': ['Reach', 'Level 2'],
-  'Level 2 -> Level 3': ['Reach', 'Level 3'],
-  'Hold Level 3': ['Keep', 'Level 3'],
+  'Foundation -> Level 1': ['Reach', 'Level 2'],
+  'Level 1 -> Level 2': ['Reach', 'Level 3'],
+  'Level 2 -> Level 3': ['Reach', 'Level 4'],
+  'Hold Level 3': ['Keep', 'Level 4'],
 };
 
 function PlanPicker({ value, onChange }: { value: PlanKey; onChange: (k: PlanKey) => void }) {

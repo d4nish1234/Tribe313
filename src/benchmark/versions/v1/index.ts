@@ -56,24 +56,29 @@ const REWORDED: Record<string, Partial<TestDef>> = {
     howToTest: [
       'Stand inside the trap bar, grab the handles, chest up, back flat.',
       'Stand up tall, then lower with control. That’s 1 rep.',
+      'First time? Start at about 75% of your bodyweight. Any weight counts for Level 1.',
       'Warm up with lighter sets, adding weight until 5 reps is hard but your form stays good.',
       'Log the heaviest weight you lifted and how many reps in a row. It counts toward a level at 5 reps or more.',
     ],
   },
   farmer: {
+    note: 'Total of both dumbbells',
     howToTest: [
-      'Mark out 200 ft (61 m). The lane is marked every 50 ft (15 m).',
+      'Use the same lane as the sled. Set its length at the top of the benchmark.',
       'Pick two dumbbells of the same weight, half the total in each hand.',
-      'Stand tall and walk at a steady pace without putting them down.',
-      'Log the total (both hands added up) and how far you carried it, in 50 ft (15 m) steps. It counts toward a level at 200 ft (61 m).',
+      'Stand tall and walk up and down the lane at a steady pace without putting them down.',
+      'Log the total (both hands added up) and how many lengths you walked. Level 2 and 3 need 100 ft (30 m), Level 4 needs 200 ft (61 m).',
     ],
   },
   sled: {
+    input: 'loops100',
+    note: 'Lengths in 1 minute',
     howToTest: [
-      'Set two cones 50 ft apart. Load the sled so sled plus plates weigh about your bodyweight.',
-      'Start the clock. Push the sled from the first cone to the second, hands on the tall handles.',
-      'Grab the straps, walk backward and drag it back to the first cone. That’s 1 loop.',
-      'Keep going until 1 minute is up. Log the loops you finished. A half loop doesn’t count.',
+      'Set two cones as far apart as you have room for (50 ft, 15 m, is ideal). Enter that as the lane length at the top of the benchmark.',
+      'Load the sled so sled plus plates weigh about your bodyweight.',
+      'Start the clock. Push the sled to the far cone, hands on the tall handles. That’s 1 length.',
+      'Grab the straps, walk backward and drag it back. That’s 2 lengths.',
+      'Keep going until 1 minute is up. Log the lengths you finished. The app works out the distance.',
       'Enter the sled weight you used. A sled lighter than your bodyweight doesn’t count toward a level.',
     ],
   },
@@ -94,8 +99,25 @@ for (const t of data.tests) if (t.scored && !scoredKeys.includes(t.key)) scoredK
  */
 const ALLOWANCE = 5;
 
-/** The farmer's carry distance, in feet, for a weight to count. */
-const CARRY_FT = 200;
+/**
+ * The farmer's carry distance, in feet, each level needs (Level 2, 3, 4 on
+ * screen). Benchmarks saved before the distance was asked count as 200 ft.
+ */
+const CARRY_FT = [100, 100, 200] as const;
+
+/**
+ * The lane the sled and carry go up and down, in feet, set once per
+ * benchmark. 50 ft before it was asked. Results are stored as distance
+ * (sled in loops of 100 ft, carry in feet), so changing it later is safe.
+ */
+const LANE = 'lane';
+const DEFAULT_LANE = 50;
+const laneOf = (results: Record<string, number | null> | undefined) => {
+  const l = results?.[LANE];
+  return has(l) && l > 0 ? l : DEFAULT_LANE;
+};
+/** Sled results are loops of 100 ft (50 there, 50 back), kept to 2 decimals. */
+const toLoops = (ft: number) => Math.round(ft) / 100;
 const DEADLIFT_REPS = 5;
 
 const atBodyweight = (bw: number | null) => (hasBw(bw) ? floorTo5(bw) : null);
@@ -127,8 +149,10 @@ const COMPANIONS: Record<string, Companion> = {
     key: 'farmerft',
     label: 'Distance',
     carries: true,
-    fallback: () => CARRY_FT,
-    hint: () => `${formatFeet(CARRY_FT)} or more counts`,
+    // No default: the member picks how far they went (last time's is pre-filled).
+    fallback: () => null,
+    hint: (set) =>
+      `${set ? '' : 'Pick how far you carried it. '}${formatFeet(CARRY_FT[0])} for Level 2 and 3, ${formatFeet(CARRY_FT[2])} for Level 4`,
     format: formatFeet,
   },
   sled: {
@@ -156,8 +180,6 @@ function companionOk(key: string, s: Session): boolean {
       return !hasBw(s.bodyweight) || x >= s.bodyweight - ALLOWANCE;
     case 'dl':
       return x >= DEADLIFT_REPS;
-    case 'farmer':
-      return x >= CARRY_FT;
     default:
       return true;
   }
@@ -239,7 +261,19 @@ function levelFor(key: string, s: Session): Level | null {
   // Weight targets allow for 5 lb plate steps.
   const allowed: Thresholds =
     key === 'dl' || key === 'farmer' ? [th[0] - ALLOWANCE, th[1] - ALLOWANCE, th[2] - ALLOWANCE] : th;
-  return levelFromThresholds(v, allowed, t.better);
+  const level = levelFromThresholds(v, allowed, t.better);
+  return key === 'farmer' ? Math.min(level, carryCap(s)) as Level : level;
+}
+
+/** The highest level the farmer's carry distance allows. */
+function carryCap(s: Session): Level {
+  const ft = s.results.farmerft;
+  // Saved before the distance was asked (no lane either): the old 200 ft test.
+  // Saved since without a distance: nothing to show it went far enough.
+  if (!has(ft)) return has(s.results[LANE]) ? 0 : 3;
+  if (ft >= CARRY_FT[2]) return 3;
+  if (ft >= CARRY_FT[0]) return 2;
+  return 0;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -254,7 +288,7 @@ function goal(key: string, s: Session): string | null {
   }
   const level = levelFor(key, s);
   if (level === null) return 'Do this test to see your goal.';
-  if (level === 3) return 'You’re at Level 3. Keep it there.';
+  if (level === 3) return 'You’re at Level 4. Keep it there.';
 
   if (key === 'ws1') {
     const weaker = weakerLeg(s)!;
@@ -273,13 +307,9 @@ function goal(key: string, s: Session): string | null {
       case 'bench':
         return `Do ${raw} reps with ${floorTo5(s.bodyweight)} lb on the bar. ${x} lb is under your bodyweight, so it doesn’t count yet.`;
       case 'sled':
-        return `Do ${plural(raw, 'loop')} in 1 minute with ${floorTo5(s.bodyweight)} lb on the sled. ${x} lb is under your bodyweight, so it doesn’t count yet.`;
+        return `Cover ${formatFeet(raw * 100)} in 1 minute with ${floorTo5(s.bodyweight)} lb on the sled. ${x} lb is under your bodyweight, so it doesn’t count yet.`;
       case 'dl':
         return `Lift ${ceilTo5(raw)} lb for 5 reps. ${plural(x, 'rep')} doesn’t count yet.`;
-      case 'farmer': {
-        const hand = perHand(raw);
-        return `Carry ${hand * 2} lb for ${formatFeet(CARRY_FT)}. ${formatFeet(x)} doesn’t count yet.`;
-      }
     }
   }
 
@@ -293,7 +323,13 @@ function goal(key: string, s: Session): string | null {
     }
     case 'farmer': {
       const hand = perHand(raw);
-      return `Carry ${hand * 2} lb for 200 ft (${hand} lb in each hand). That’s ${hand * 2 - v} lb more.`;
+      const ft = CARRY_FT[level];
+      const carried = s.results.farmerft;
+      if (!has(carried) && has(s.results[LANE])) return 'Add how far you carried it to see your level.';
+      // Heavy enough already, but not far enough.
+      if (has(carried) && carried < ft && v >= raw - ALLOWANCE)
+        return `Carry ${hand * 2} lb for ${formatFeet(ft)}. ${formatFeet(carried)} doesn’t count yet.`;
+      return `Carry ${hand * 2} lb, ${hand} lb in each hand, for ${formatFeet(ft)}. That’s ${hand * 2 - v} lb more.`;
     }
     case 'bj': {
       const target = Math.ceil(raw);
@@ -305,7 +341,7 @@ function goal(key: string, s: Session): string | null {
     case 'hrp':
       return `Do ${raw} reps. That’s ${raw - v} more.`;
     case 'sled':
-      return `Do ${plural(raw, 'loop')} in 1 minute. That’s ${raw - v} more.`;
+      return `Cover ${formatFeet(raw * 100)} in 1 minute. That’s ${Math.round((raw - v) * 100)} ft more.`;
     case 'hang':
     case 'plank':
     case 'ws2':
@@ -329,13 +365,16 @@ function standardsFor(key: string, ctx: { bodyweight: number | null; heightIn?: 
       return hasBw(bw)
         ? FARMER.map((m, i) => {
             const hand = perHand(m * bw);
-            return `${hand * 2} lb in total for 200 ft, ${hand} lb in each hand (${plain?.[i] ?? ''})`;
+            return `${hand * 2} lb in total for ${formatFeet(CARRY_FT[i])}, ${hand} lb in each hand (${plain?.[i] ?? ''})`;
           })
         : plain;
     case 'bench':
       return hasBw(bw) && plain ? plain.map((s) => `${s} at ${floorTo5(bw)} lb`) : plain;
-    case 'sled':
-      return hasBw(bw) && plain ? plain.map((s) => `${s} with ${floorTo5(bw)} lb`) : plain;
+    case 'sled': {
+      const th = thresholdsFor('sled', { bodyweight: bw ?? 0, heightIn: null })!;
+      const weight = hasBw(bw) ? ` with ${floorTo5(bw)} lb` : ' with your bodyweight on the sled';
+      return th.map((loops) => `${formatFeet(loops * 100)} in 1 minute${weight}`);
+    }
     case 'bj':
       return has(ctx.heightIn)
         ? [0, 12, 24].map((extra, i) => `${formatFtIn(ctx.heightIn! + extra)} (${plain?.[i] ?? ''})`)
@@ -356,7 +395,7 @@ function entryNote(key: string, bodyweight: number | null): string | null {
         : '5 reps or more. Add your bodyweight to see your targets.';
     case 'farmer':
       return hasBw(bodyweight)
-        ? `Total of both hands, 200 ft · ${FARMER.map((m, i) => `${LEVEL_SHORT[i + 1]} ${perHand(m * bodyweight) * 2}`).join(' · ')} lb`
+        ? `Total of both hands · ${FARMER.map((m, i) => `${LEVEL_SHORT[i + 1]} ${perHand(m * bodyweight) * 2}`).join(' · ')} lb`
         : `${t.note}. Add your bodyweight to see your targets.`;
     case 'bench':
       return hasBw(bodyweight) ? `Reps with ${floorTo5(bodyweight)} lb or more on the bar (your bodyweight)` : t.note;
@@ -414,13 +453,41 @@ function feetInches(title: string, feet: number[], subtitle?: string): PickerSpe
   };
 }
 
-function picker(key: string): PickerSpec {
+/**
+ * Counting lengths of the lane, stored as a distance. Each row shows the
+ * distance on the left and the count on the right.
+ */
+function lengths(
+  title: string,
+  subtitle: string,
+  lane: number,
+  max: number,
+  toValue: (ft: number) => number,
+  toFt: (value: number) => number,
+): PickerSpec {
+  const values = range(0, max);
+  return {
+    title,
+    subtitle,
+    columns: [{ values, label: '', alt: (n) => formatFeet(n * lane) }],
+    toValue: ([n]) => toValue(n * lane),
+    fromValue: (v) => [nearest(values, toFt(v) / lane)],
+    isEmpty: () => false,
+  };
+}
+
+function picker(key: string, ctx?: { results?: Record<string, number | null> }): PickerSpec {
+  const lane = laneOf(ctx?.results);
+  if (key === LANE) return single('Lane length', range(10, 100, 5), 'ft', 'One way, start to turn-around', metres);
+  if (key === 'sled')
+    return lengths('Lengths in 1 minute', `Sled push & pull · ${lane} ft lane`, lane, 40, toLoops, (l) => l * 100);
+  if (key === 'farmerft')
+    return lengths('Lengths carried', `Farmer’s carry · ${lane} ft lane`, lane, 30, (ft) => ft, (ft) => ft);
   if (key === 'bw') return single('Bodyweight', range(100, 400), 'lb', 'Weigh in at the gym');
   if (key === 'height') return feetInches('Height', range(4, 7), 'Used for the broad jump');
   if (key === 'sledlb') return single('Sled weight', range(50, 800, 5), 'lb', 'Sled plus plates');
   if (key === 'benchlb') return single('Weight on the bar', range(45, 600, 5), 'lb', 'Bench press');
   if (key === 'dlreps') return single('Reps in a row', range(1, 15), 'reps', 'Trap bar deadlift');
-  if (key === 'farmerft') return single('Distance', range(50, 600, 50), 'ft', 'Farmer’s carry', metres);
   const t = tests[key];
   const title = t?.name ?? key;
   const subtitle = (key === 'dl' ? 'Heaviest weight lifted' : t?.note) ?? undefined;
@@ -478,17 +545,17 @@ function explainer(key: string, ctx?: { coachName?: string }): Explainer {
     case 'height':
       return {
         title: 'Why height?',
-        text: 'The broad jump target is based on your height. Level 1 is jumping your own height. It’s filled in from last time, so only change it if it’s wrong.',
+        text: 'The broad jump target is based on your height. Level 2 is jumping your own height. It’s filled in from last time, so only change it if it’s wrong.',
       };
     case 'levels':
       return {
         title: 'How levels work',
-        text: 'Every test has three levels. Each level is harder than the one before. Foundation: not at Level 1 yet. Everyone starts somewhere. Level 1, 2, 3: you passed that standard. The three bars next to each test show your level. Two filled bars means Level 2. Gold bars mean Level 3.',
+        text: 'Every test has four levels. Level 1: you did the test. Everyone starts here. Levels 2, 3 and 4: you passed that standard, and each is harder than the one before. The four bars next to each test show your level. Two filled bars means Level 2. Gold bars mean Level 4.',
       };
     case 'score':
       return {
         title: 'Your score',
-        text: 'Each test gives you points: Foundation = 0, Level 1 = 1, Level 2 = 2, Level 3 = 3. 14 tests × 3 points = 42 points maximum. Watch this number go up with each benchmark.',
+        text: 'Each test gives you points: Level 1 = 0, Level 2 = 1, Level 3 = 2, Level 4 = 3. 14 tests × 3 points = 42 points maximum. Watch this number go up with each benchmark.',
       };
     case 'week':
       return {
@@ -513,7 +580,17 @@ function explainer(key: string, ctx?: { coachName?: string }): Explainer {
     case 'coachgrid':
       return {
         title: 'Reading the group table',
-        text: 'One row per brother, showing his latest benchmark. F = Foundation (not at Level 1 yet). L1, L2, L3 = level reached. — = skipped that test. Swipe sideways to see every test. Tap a name to assign him exercises. Progress shows one brother’s results over time. Export PDF shares every benchmark from every brother.',
+        text: 'One row per brother, showing his latest benchmark. L1 = did the test. L2, L3, L4 = level reached. — = skipped that test. Swipe sideways to see every test. Tap a name to assign him exercises. Progress shows one brother’s results over time. Export PDF shares every benchmark from every brother.',
+      };
+    case 'overall':
+      return {
+        title: 'Your overall level',
+        text: 'Your overall level is your lowest test. Example: Level 3 on everything except pull-ups at Level 2 means you’re Level 2 overall. This keeps you balanced. Fix your weakest test and your overall level goes up. It shows “In progress” until you’ve done all 14 tests.',
+      };
+    case 'plans':
+      return {
+        title: 'Picking a plan',
+        text: 'Each test has a plan for every step. Reach Level 2: you’re at Level 1, working to Level 2. Reach Level 3 and Reach Level 4: the same, one level up. Keep Level 4: you’ve made it. Hold it. The app picks your plan from your latest benchmark. Tap another to look ahead. Tap any underlined word to see how the exercise is done.',
       };
     case 'faults':
       return {
@@ -546,13 +623,24 @@ function allExercises(): string[] {
 export const v1: BenchmarkVersion = {
   version: 1,
   logOrder: data.testDayOrder,
-  extraKeys: Object.values(COMPANIONS).map((c) => c.key),
+  extraKeys: [...Object.values(COMPANIONS).map((c) => c.key), LANE],
+  lane: { key: LANE, fallback: DEFAULT_LANE },
+  // Holds get a stopwatch; the sled is 1 minute.
+  timer: (key) =>
+    key === 'sled'
+      ? { kind: 'countdown', seconds: 60 }
+      : ['hang', 'plank', 'ws2', 'ws1l', 'ws1r'].includes(key)
+        ? { kind: 'stopwatch' }
+        : null,
   companion: (key) => COMPANIONS[key] ?? null,
   scoredKeys,
   tests,
   workouts: Object.entries(data.workouts).map(([name, w]) => ({ name, tests: w.tests })),
   faults: data.wallSquatFaults,
-  glossary: data.glossary,
+  // Levels are shown from 1 (did the test), so the old Level 1 is now Level 2.
+  glossary: data.glossary.map((g) =>
+    g.term === 'Goal pace' ? { ...g, explanation: g.explanation.replace('Level 1 (3:15)', 'Level 2 (3:15)') } : g,
+  ),
   maxScore: data.maxScore,
   levelFor,
   goal,
