@@ -7,10 +7,12 @@ import {
   query,
 } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from 'expo-router';
 import { db } from '../firebase/config';
 import { resilient } from '../lib/live';
 import { assignmentsCol, leaderboardCol, leaderboardRef, profileRef, sessionsCol } from './data';
 import { toIsoDate } from './engine/format';
+import { keepNewDraft } from '../lib/drafts';
 import type { Assignment, BenchmarkProfile, Session } from './types';
 import type { LeaderboardEntry } from '../lib/leaderboard';
 
@@ -169,14 +171,19 @@ export interface EntryDraft {
   carried?: Record<string, string>;
   /** Day the draft was last written (YYYY-MM-DD). Set by `write`. */
   writtenOn?: string;
+  /** A new benchmark waiting to be submitted (see src/lib/drafts.ts). Set by `write`. */
+  unsent?: boolean;
 }
 
 const draftKey = (uid: string, key: string) => `benchmark:draft:${uid}:${key}`;
 
 /**
- * Device-side backup of an unsaved benchmark. `key` is the saved benchmark's
- * date, or "new". Written on every change; cleared after save or delete.
- * `loaded` is only true once the draft for the *current* key has been read.
+ * The phone copy of a benchmark. `key` is the saved benchmark's date, or
+ * "new". A new benchmark lives only here until it's submitted, so its draft
+ * is kept across days and restored with its own date; it's cleared after
+ * submit or Discard. For a saved benchmark it's the offline fallback until
+ * the server has the change. `loaded` is only true once the draft for the
+ * *current* key has been read.
  */
 export function useEntryDraft(uid: string | undefined, key: string) {
   const [state, setState] = useState<{
@@ -192,9 +199,7 @@ export function useEntryDraft(uid: string | undefined, key: string) {
     AsyncStorage.getItem(draftKey(uid, key))
       .then((raw) => {
         let d = raw ? (JSON.parse(raw) as EntryDraft) : null;
-        // An unsaved *new* benchmark from an earlier day is stale: restoring it
-        // into today's "New benchmark" would put old results on the wrong date.
-        if (d && key === 'new' && d.writtenOn !== toIsoDate(new Date())) {
+        if (key === 'new' && d && !keepNewDraft(d, toIsoDate(new Date()))) {
           AsyncStorage.removeItem(draftKey(uid, key)).catch(() => {});
           d = null;
         }
@@ -212,7 +217,11 @@ export function useEntryDraft(uid: string | undefined, key: string) {
   const write = useCallback(
     (d: EntryDraft) => {
       if (!uid) return;
-      const stamped: EntryDraft = { ...d, writtenOn: toIsoDate(new Date()) };
+      const stamped: EntryDraft = {
+        ...d,
+        writtenOn: toIsoDate(new Date()),
+        ...(keyRef.current === 'new' ? { unsent: true } : {}),
+      };
       AsyncStorage.setItem(draftKey(uid, keyRef.current), JSON.stringify(stamped)).catch(() => {});
     },
     [uid],
@@ -227,6 +236,27 @@ export function useEntryDraft(uid: string | undefined, key: string) {
   );
 
   return { loaded, draft, write, clear };
+}
+
+/**
+ * Whether a new benchmark is waiting on this phone to be finished and
+ * submitted. Re-read whenever the screen comes back into view.
+ */
+export function useHasNewDraft(uid: string | undefined): boolean {
+  const [has, setHas] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!uid) return;
+      let alive = true;
+      AsyncStorage.getItem(draftKey(uid, 'new'))
+        .then((raw) => alive && setHas(keepNewDraft(raw ? JSON.parse(raw) : null, toIsoDate(new Date()))))
+        .catch(() => {});
+      return () => {
+        alive = false;
+      };
+    }, [uid]),
+  );
+  return has;
 }
 
 /** Every member's leaderboard summary (approved members can read them all). */

@@ -97,3 +97,44 @@ export function syncStep(next: string, last: string | null, docHasStats: boolean
   if (next === 'none') return docHasStats && last !== 'none' ? 'clear' : 'none';
   return next === last ? 'none' : 'write';
 }
+
+/** The numbers a member's row shows (everything but who they are). */
+export type BoardStats = Pick<LeaderboardEntry, 'score' | 'maxScore' | 'gained' | 'testsDone' | 'latestDate'>;
+
+const STAT_KEYS = ['name', 'score', 'maxScore', 'gained', 'testsDone', 'latestDate'] as const;
+
+/**
+ * A coach's refresh of the whole board (and a member's of their own row):
+ * given each member's name and stats worked out from their benchmarks on the
+ * server, and the leaderboard docs as they are, what to write. Hidden members
+ * are left alone; a member with no benchmarks left is cleared; a row that
+ * already matches isn't written again. With `everyone`, `members` is the whole
+ * board (approved, not demo), and a row with numbers for anyone else is removed.
+ */
+export function boardFixes(
+  members: { uid: string; name: string; stats: BoardStats | null }[],
+  docs: Record<string, Partial<LeaderboardEntry> | undefined>,
+  everyone = false,
+): (
+  | { uid: string; step: 'write'; entry: BoardStats & { name: string } }
+  | { uid: string; step: 'clear' | 'remove' }
+)[] {
+  const out: ReturnType<typeof boardFixes> = [];
+  if (everyone) {
+    const on = new Set(members.map((m) => m.uid));
+    for (const [uid, doc] of Object.entries(docs)) {
+      if (!on.has(uid) && typeof doc?.score === 'number') out.push({ uid, step: 'remove' });
+    }
+  }
+  for (const m of members) {
+    const doc = docs[m.uid];
+    if (doc?.hidden) continue;
+    if (m.stats) {
+      const entry = { name: m.name, ...m.stats };
+      if (!doc || STAT_KEYS.some((k) => doc[k] !== entry[k])) out.push({ uid: m.uid, step: 'write', entry });
+    } else if (typeof doc?.score === 'number') {
+      out.push({ uid: m.uid, step: 'clear' });
+    }
+  }
+  return out;
+}

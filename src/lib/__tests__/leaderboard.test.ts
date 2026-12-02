@@ -1,4 +1,5 @@
 import {
+  boardFixes,
   boardName,
   currentRound,
   mostImproved,
@@ -103,5 +104,45 @@ describe('syncStep', () => {
   it('does nothing with no benchmarks and nothing on the board, or a clear already sent', () => {
     expect(syncStep('none', null, false)).toBe('none');
     expect(syncStep('none', 'none', true)).toBe('none');
+  });
+});
+
+describe('boardFixes', () => {
+  const stats = { score: 20, maxScore: 42, gained: 2, testsDone: 15, latestDate: '2026-11-30' };
+  const row = { name: 'Hamza A.', ...stats };
+
+  it('writes a member who has no row yet (backfill)', () => {
+    expect(boardFixes([{ uid: 'a', name: 'Hamza A.', stats }], {})).toEqual([
+      { uid: 'a', step: 'write', entry: row },
+    ]);
+  });
+
+  it('leaves a row that already matches', () => {
+    expect(boardFixes([{ uid: 'a', name: 'Hamza A.', stats }], { a: { ...row, hidden: false } })).toEqual([]);
+  });
+
+  it('rewrites a row whose numbers or name are out of date', () => {
+    expect(boardFixes([{ uid: 'a', name: 'Hamza A.', stats }], { a: { ...row, score: 18 } })).toHaveLength(1);
+    expect(boardFixes([{ uid: 'a', name: 'Hamza A.', stats }], { a: { ...row, name: 'Hamza' } })).toHaveLength(1);
+  });
+
+  it('clears a member whose benchmarks were all deleted', () => {
+    expect(boardFixes([{ uid: 'a', name: 'Hamza A.', stats: null }], { a: row })).toEqual([{ uid: 'a', step: 'clear' }]);
+  });
+
+  it('does nothing for a member with no benchmarks and no numbers on the board', () => {
+    expect(boardFixes([{ uid: 'a', name: 'Hamza A.', stats: null }], { a: { hidden: false } })).toEqual([]);
+    expect(boardFixes([{ uid: 'a', name: 'Hamza A.', stats: null }], {})).toEqual([]);
+  });
+
+  it('removes rows for people off the board (demo, removed) only when refreshing everyone', () => {
+    const docs = { a: row, gone: row, quiet: { hidden: true } };
+    const members = [{ uid: 'a', name: 'Hamza A.', stats }];
+    expect(boardFixes(members, docs)).toEqual([]);
+    expect(boardFixes(members, docs, true)).toEqual([{ uid: 'gone', step: 'remove' }]);
+  });
+
+  it('never writes a hidden member', () => {
+    expect(boardFixes([{ uid: 'a', name: 'Hamza A.', stats }], { a: { hidden: true } })).toEqual([]);
   });
 });
