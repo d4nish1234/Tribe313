@@ -6,6 +6,7 @@ import { explainSets, tokenize } from '../engine/explain';
 import { LEVEL_LONG, LEVEL_SHORT, boxLines, formatFtIn, formatTime, formatValue } from '../engine/format';
 import { buildReportHtml } from '../engine/report';
 import { displayResult } from '../components/display';
+import { animationFor } from '../animations';
 import type { Session } from '../types';
 
 const base = (results: Session['results'], extra: Partial<Session> = {}): Session => ({
@@ -426,15 +427,14 @@ describe('versioning', () => {
     ]);
   });
 
-  it('every scored test is in a workout and has plans; every logged test has a picture', () => {
+  it('every scored test is in a workout and has plans; every logged test has an animation', () => {
     const inWorkouts = v1.workouts.flatMap((w) => w.tests);
     for (const k of v1.scoredKeys) {
       expect(inWorkouts).toContain(k);
       expect(v1.tests[k].plans).not.toBeNull();
     }
-    for (const k of v1.logOrder) {
-      const t = v1.tests[k];
-      expect(Boolean(t.photos?.length) || Boolean(t.figure)).toBe(true);
+    for (const k of [...v1.logOrder, ...v1.scoredKeys]) {
+      expect(animationFor(k)).not.toBeNull();
     }
   });
 });

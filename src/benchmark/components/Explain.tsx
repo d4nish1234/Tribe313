@@ -7,9 +7,8 @@ import { tokenize } from '../engine/explain';
 import { withWeights } from '../engine/weights';
 import { photoSource } from '../photos';
 import { B } from '../theme';
-import type { FigureKind, GlossaryEntry } from '../types';
+import type { GlossaryEntry } from '../types';
 import { BottomSheet } from './BottomSheet';
-import { TestFigure } from './TestFigure';
 import { AppButton } from '@/src/components/AppButton';
 
 export interface ExplainContent {
@@ -20,7 +19,6 @@ export interface ExplainContent {
   photos?: string[] | null;
   /** A looping animation (a bundled asset); shown instead of the photos. */
   animation?: number | null;
-  figure?: FigureKind;
 }
 
 const Ctx = createContext<(c: ExplainContent) => void>(() => {});
@@ -82,10 +80,6 @@ function ExplainBody({ c }: { c: ExplainContent }) {
             ))}
           </View>
           <Text style={styles.credit}>Photos: Free Exercise DB, public domain</Text>
-        </View>
-      ) : c.figure ? (
-        <View style={{ alignItems: 'center' }}>
-          <TestFigure kind={c.figure} size={120} />
         </View>
       ) : null}
       {c.text ? <Text style={styles.body}>{c.text}</Text> : null}

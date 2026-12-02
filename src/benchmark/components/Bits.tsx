@@ -1,25 +1,12 @@
-import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Image } from 'expo-image';
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
 import { LEVEL_LONG, LEVEL_SHORT } from '../engine/format';
 import { withWeights } from '../engine/weights';
 import { animationFor } from '../animations';
-import { photoSource } from '../photos';
 import { B } from '../theme';
-import type { BenchmarkVersion, FigureKind, Level } from '../types';
+import type { BenchmarkVersion, Level } from '../types';
 import type { ExplainContent } from './Explain';
-import { TestFigure } from './TestFigure';
 
 /**
  * How-to-test pop-up content for a logged or scored test, with weights and
@@ -35,45 +22,15 @@ export function testExplainContent(
     title: t.name,
     steps: t.howToTest.map((s) => withWeights(s, ctx.bodyweight)),
     standards: v.standardsFor(key, ctx),
-    photos: t.photos,
-    animation: animationFor(key),
-    figure: t.photos ? undefined : t.figure,
+    animation: animationFor(key)?.loop,
   };
 }
 
 const THUMB = 56;
 
-/** Looping start → finish crossfade (≈2.4s). Paused when Reduce Motion is on. */
-export function CrossfadeThumb({
-  photos,
-  figure,
-  onPress,
-  label,
-}: {
-  photos: string[] | null;
-  figure?: FigureKind;
-  onPress: () => void;
-  label: string;
-}) {
-  const reduce = useReducedMotion();
-  const fade = useSharedValue(0);
-  const a = photoSource(photos?.[0]);
-  const b = photoSource(photos?.[1]);
-
-  useEffect(() => {
-    if (reduce || !a || !b) {
-      fade.value = 0;
-      return;
-    }
-    fade.value = withRepeat(
-      withSequence(withDelay(800, withTiming(1, { duration: 400 })), withDelay(800, withTiming(0, { duration: 400 }))),
-      -1,
-    );
-    return () => cancelAnimation(fade);
-  }, [reduce, a, b, fade]);
-
-  const topStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
-
+/** A test's thumbnail: one still frame of its animation, with the (i) badge. Opens the how-to. */
+export function TestThumb({ testKey, onPress, label }: { testKey: string; onPress: () => void; label: string }) {
+  const still = animationFor(testKey)?.still;
   return (
     <Pressable
       onPress={onPress}
@@ -82,18 +39,7 @@ export function CrossfadeThumb({
       hitSlop={6}
       style={styles.thumb}
     >
-      {a ? (
-        <>
-          <Image source={a} style={StyleSheet.absoluteFill} contentFit="cover" />
-          {b ? (
-            <Animated.View style={[StyleSheet.absoluteFill, topStyle]}>
-              <Image source={b} style={StyleSheet.absoluteFill} contentFit="cover" />
-            </Animated.View>
-          ) : null}
-        </>
-      ) : figure ? (
-        <TestFigure kind={figure} size={THUMB} />
-      ) : null}
+      {still ? <Image source={still} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       <View style={styles.badge}>
         <Text style={styles.badgeText}>i</Text>
       </View>

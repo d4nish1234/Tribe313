@@ -13,7 +13,7 @@ import { boxLines, formatDate, formatFeet, formatFtIn, formatValue, fromIsoDate,
 import { prefillFrom } from '@/src/benchmark/engine/progress';
 import { shortDate } from '@/src/benchmark/components/Charts';
 import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/components/Explain';
-import { CrossfadeThumb, testExplainContent } from '@/src/benchmark/components/Bits';
+import { TestThumb, testExplainContent } from '@/src/benchmark/components/Bits';
 import { PickerSheet } from '@/src/benchmark/components/PickerSheet';
 import { TimerSheet } from '@/src/benchmark/components/TimerSheet';
 import { B, TAP } from '@/src/benchmark/theme';
@@ -507,9 +507,8 @@ function Entry() {
                   <View key={key}>
                     {i > 0 ? <View style={styles.testDivider} /> : null}
                     <View style={styles.testRow}>
-                      <CrossfadeThumb
-                        photos={t.photos}
-                        figure={t.figure}
+                      <TestThumb
+                        testKey={key}
                         label={t.name}
                         onPress={() =>
                           explain(testExplainContent(v, key, { bodyweight: form.bodyweight, heightIn: form.heightIn }))
