@@ -69,8 +69,19 @@ On success, check the build number from the log (`Incremented buildNumber/versio
   ```
   The version must appear, and `android.hardware.screen.portrait` must be listed: the `plugins/withOptionalPortrait.js` plugin marks it optional so Play doesn't flag the app.
 
-## 4. Report
+## 4. Clean up old builds
 
-Tell the user, for each platform: the file path in `builds/`, version and build number, and anything that went wrong. Then remind them how they upload (by hand, not `eas submit`): the `.ipa` through Apple's Transporter app, the `.aab` in Play Console.
+Keep only the two newest builds of each platform in `builds/`; move the rest to the macOS Trash (the built-in `trash` command, so the user can still Put Back). Do this only for a platform whose new build just passed step 3, so a failed build never costs an old good one:
+
+```bash
+ls -t builds/*.ipa | tail -n +3 | xargs -I{} trash {}   # after a verified iOS build
+ls -t builds/*.aab | tail -n +3 | xargs -I{} trash {}   # after a verified Android build
+```
+
+`ls -t` sorts by modified time, newest first, so the build just made is always kept. List the files you moved in the report.
+
+## 5. Report
+
+Tell the user, for each platform: the file path in `builds/`, version and build number, which old builds went to the Trash, and anything that went wrong. Then remind them how they upload (by hand, not `eas submit`): the `.ipa` through Apple's Transporter app, the `.aab` in Play Console.
 
 Remind them of anything still needed before release: Firestore rules changes deployed (`firebase deploy --only firestore:rules`) before the build reaches members, and that each build used up a build number on EAS (gaps are normal).

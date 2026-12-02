@@ -9,10 +9,10 @@
  * Safe to run again: it overwrites the same documents. Everything goes to the
  * `demo-tribe313` project, which Firebase never connects to real resources.
  *
- * Accounts (password for all: test1234):
- *   coach@test.local    approved admin (coach), with two benchmarks
- *   member@test.local   approved member, with two benchmarks and a coach extra
- *   pending@test.local  waiting for approval
+ * Accounts (password for all: demo1234):
+ *   coach@example.com    approved admin (coach), with two benchmarks
+ *   member@example.com   approved member, with two benchmarks and a coach extra
+ *   pending@example.com  waiting for approval
  */
 
 const PROJECT = 'demo-tribe313';
@@ -20,7 +20,7 @@ const HOST = process.env.EMULATOR_HOST || '127.0.0.1';
 const AUTH = `http://${HOST}:${process.env.AUTH_EMULATOR_PORT || 9099}`;
 const FIRESTORE = `http://${HOST}:${process.env.FIRESTORE_EMULATOR_PORT || 8181}`;
 const FUNCTIONS = `http://${HOST}:${process.env.FUNCTIONS_EMULATOR_PORT || 5001}`;
-const PASSWORD = 'test1234';
+const PASSWORD = 'demo1234';
 // The emulators accept "owner" as an admin token: it skips security rules.
 const OWNER = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
 
@@ -130,14 +130,14 @@ async function main() {
     process.exit(1);
   }
 
-  const coach = await account('coach@test.local', { admin: true });
-  const member = await account('member@test.local', { admin: false });
-  const pending = await account('pending@test.local', { admin: false });
+  const coach = await account('coach@example.com', { admin: true });
+  const member = await account('member@example.com', { admin: false });
+  const pending = await account('pending@example.com', { admin: false });
   await waitForUserTrigger([coach, member, pending]);
 
-  await user(coach, 'coach@test.local', 'Coach', 'Test', { status: 'approved', isAdmin: true });
-  await user(member, 'member@test.local', 'Member', 'Test', { status: 'approved', isAdmin: false });
-  await user(pending, 'pending@test.local', 'Pending', 'Test', { status: 'pending', isAdmin: false });
+  await user(coach, 'coach@example.com', 'Coach', 'Test', { status: 'approved', isAdmin: true });
+  await user(member, 'member@example.com', 'Member', 'Test', { status: 'approved', isAdmin: false });
+  await user(pending, 'pending@example.com', 'Pending', 'Test', { status: 'pending', isAdmin: false });
 
   for (const [uid, name] of [
     [coach, 'Coach Test'],
@@ -182,7 +182,7 @@ async function main() {
     hang: 120, plank: 180, ws2: 120, ws1l: 120, ws1r: 125, run: 165, bike: 50,
   });
 
-  console.log(`Seeded ${PROJECT}. Sign in with coach@test.local, member@test.local or pending@test.local, password ${PASSWORD}.`);
+  console.log(`Seeded ${PROJECT}. Sign in with coach@example.com, member@example.com or pending@example.com, password ${PASSWORD}.`);
 }
 
 main().catch((e) => {

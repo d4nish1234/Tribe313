@@ -27,9 +27,6 @@ export const PLAN_LABELS: Record<PlanKey, string> = {
 /** `loops100`: loops of 100 ft (the sled), stored as a decimal and shown in feet. */
 export type InputKind = 'in' | 'ftin' | 'lb' | 'reps' | 'ft' | 'time' | 'loops' | 'loops100';
 
-/** A drawn picture for tests the photo library has nothing for. */
-export type FigureKind = 'wallsit' | 'wallsit1' | 'wallsquat' | 'sled';
-
 export interface TestDef {
   key: string;
   name: string;
@@ -45,9 +42,6 @@ export interface TestDef {
   thresholds?: unknown;
   howToTest: string[];
   plans: Record<PlanKey, string[]> | null;
-  photos: string[] | null;
-  /** Drawn picture, used when there are no photos. */
-  figure?: FigureKind;
   /** A logged part of a scored test (each leg of the one-leg wall sit): the scored test's key. */
   partOf?: string;
 }
@@ -123,8 +117,11 @@ export interface Companion {
   carries: boolean;
   /** What's shown and saved when the member doesn't change it. */
   fallback: (bodyweight: number | null) => number | null;
-  /** The grey line under it; `set` is false while it's still the fallback. */
-  hint: (set: boolean) => string;
+  /**
+   * The grey line under it, or null. `set` is false while it's still the
+   * fallback. The rules for what counts are in the test's (i) sheet.
+   */
+  hint: (set: boolean) => string | null;
   format: (value: number) => string;
 }
 

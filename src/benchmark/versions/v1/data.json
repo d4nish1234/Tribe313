@@ -32,9 +32,7 @@
         "Level 1 -> Level 2": ["Open books 2×8 each side", "90/90 hip switches 2×8", "Overhead squat with a dowel 3×8"],
         "Level 2 -> Level 3": ["Face-the-wall squat 3×5, slow", "Cossack squat 3×6 each", "Foam roller upper-back extension 2×10"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": null,
-      "figure": "wallsquat"
+      }
     },
     {
       "key": "farmer",
@@ -59,8 +57,7 @@
         "Level 1 -> Level 2": ["Farmer’s carry at 80% of bodyweight 4×100 ft", "Shrugs 3×12", "Towel hang 3×20 sec"],
         "Level 2 -> Level 3": ["Farmer’s carry at 120% of bodyweight 4×100 ft", "Farmer holds at 150% of bodyweight 3×20 sec", "Plate pinch 3×30 sec"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Farmers_Walk-0.jpg", "img/Farmers_Walk-1.jpg"]
+      }
     },
     {
       "key": "sled",
@@ -86,9 +83,7 @@
         "Level 1 -> Level 2": ["Sled push at 75% of bodyweight 6×50 ft", "Backward sled drag at 50% of bodyweight 6×50 ft", "Goblet squat 3×8"],
         "Level 2 -> Level 3": ["Sled loops 4×30 sec, 90 sec rest", "Sled push at bodyweight 5×50 ft, 90 sec rest", "Sled row 4×10"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": null,
-      "figure": "sled"
+      }
     },
     {
       "key": "bj",
@@ -113,8 +108,7 @@
         "Level 1 -> Level 2": ["Broad jump 5×3, full rest", "Trap bar jump 4×3", "Split squat 3×8 each leg"],
         "Level 2 -> Level 3": ["Broad jump and stick it 5×2", "Heavy trap bar deadlift 5×3", "Hip thrust 3×6"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Standing_Long_Jump-0.jpg", "img/Standing_Long_Jump-1.jpg"]
+      }
     },
     {
       "key": "dl",
@@ -139,8 +133,7 @@
         "Level 1 -> Level 2": ["Trap bar deadlift 4×5 at 85%", "Romanian deadlift 3×6", "Back extensions 3×12"],
         "Level 2 -> Level 3": ["Heavy doubles, once a week", "Deficit pulls 3×4", "Block pulls 3×3"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Trap_Bar_Deadlift-0.jpg", "img/Trap_Bar_Deadlift-1.jpg"]
+      }
     },
     {
       "key": "ws2",
@@ -164,9 +157,7 @@
         "Level 1 -> Level 2": ["Wall sit 3×75 sec", "Goblet squat hold 3×30 sec", "Step-ups 3×8 each leg"],
         "Level 2 -> Level 3": ["Wall sit 3×100 sec", "Weighted wall sit 3×45 sec", "Split-squat hold 3×30 sec each leg"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": null,
-      "figure": "wallsit"
+      }
     },
     {
       "key": "ws1",
@@ -190,9 +181,7 @@
         "Level 1 -> Level 2": ["Single-leg wall sit 4×40 sec each leg", "Pistol to box 3×5 each leg", "Step-ups 3×8 each leg"],
         "Level 2 -> Level 3": ["Single-leg wall sit 3×75 sec each leg", "Bulgarian split squat 3×8 each leg", "Pistol to box 3×6 each leg"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": null,
-      "figure": "wallsit1"
+      }
     },
     {
       "key": "ws1l",
@@ -211,9 +200,7 @@
         "Same wall sit position, then lift your right foot off the floor, so you’re holding on your left leg.",
         "Time stops when the lifted foot touches down, or you stand up or slide down."
       ],
-      "plans": null,
-      "photos": null,
-      "figure": "wallsit1"
+      "plans": null
     },
     {
       "key": "ws1r",
@@ -232,9 +219,7 @@
         "Same wall sit position, then lift your left foot off the floor, so you’re holding on your right leg.",
         "Time stops when the lifted foot touches down, or you stand up or slide down."
       ],
-      "plans": null,
-      "photos": null,
-      "figure": "wallsit1"
+      "plans": null
     },
     {
       "key": "bench",
@@ -259,8 +244,7 @@
         "Level 1 -> Level 2": ["Bench at 85–90% of bodyweight 5×6", "Paused bench 3×5", "Dips 3×8"],
         "Level 2 -> Level 3": ["Rest-pause sets at bodyweight, 3 sets", "Close-grip bench 3×8", "Add 5 total reps at bodyweight each week"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Barbell_Bench_Press_-_Medium_Grip-0.jpg", "img/Barbell_Bench_Press_-_Medium_Grip-1.jpg"]
+      }
     },
     {
       "key": "pull",
@@ -285,8 +269,7 @@
         "Level 1 -> Level 2": ["Half your max, 5 times a day", "Weighted pull-ups 5×3", "Scap pull-ups 3×10"],
         "Level 2 -> Level 3": ["Ladders 1 to 5, 3 rounds", "Weighted pull-ups 4×4", "Max reps in 10 min"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Pullups-0.jpg", "img/Pullups-1.jpg"]
+      }
     },
     {
       "key": "hrp",
@@ -311,8 +294,7 @@
         "Level 1 -> Level 2": ["Every minute for 10 min: 8–10 reps", "Weighted push-ups 3×8", "Close-grip push-ups 3×10"],
         "Level 2 -> Level 3": ["Pyramid 2-4-6-8-10-8-6-4-2", "100 reps for time, once a week", "2 max sets at the end of training"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Pushups-0.jpg", "img/Pushups-1.jpg"]
+      }
     },
     {
       "key": "hang",
@@ -336,8 +318,7 @@
         "Level 1 -> Level 2": ["Dead hang 4×45 sec", "Towel hang 3×20 sec", "One-arm assisted hang 3×10 sec each"],
         "Level 2 -> Level 3": ["Dead hang 3×75 sec", "Weighted dead hang 3×30 sec", "One max hang a week"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Scapular_Pull-Up-0.jpg", "img/Scapular_Pull-Up-1.jpg"]
+      }
     },
     {
       "key": "plank",
@@ -361,8 +342,7 @@
         "Level 1 -> Level 2": ["Plank 3×60 sec", "Side plank 3×30 sec each", "Ab wheel 3×8"],
         "Level 2 -> Level 3": ["Long-lever plank 3×45 sec", "One max plank a week", "Hollow hold 3×30 sec"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Plank-0.jpg", "img/Plank-1.jpg"]
+      }
     },
     {
       "key": "run",
@@ -386,8 +366,7 @@
         "Level 1 -> Level 2": ["Run 200 m at goal pace 6 times, 90 sec rest", "Run 400 m 4 times, just faster than goal pace", "Zone 2 cardio, twice a week"],
         "Level 2 -> Level 3": ["Run 600 m at goal pace 3 times, 3 min rest", "Run 200 m faster than goal pace 8 times", "Keep your Zone 2 cardio"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Running_Treadmill-0.jpg", "img/Running_Treadmill-1.jpg"]
+      }
     },
     {
       "key": "bike",
@@ -411,8 +390,7 @@
         "Level 1 -> Level 2": ["Bike 10 cal 5 times, 1 min rest between", "Bike 15 cal 3 times at goal pace, 2 min rest", "Zone 2 cardio, twice a week"],
         "Level 2 -> Level 3": ["Bike 25 cal 4 times, 3 min rest between", "15 sec all-out, 45 sec easy, 8 rounds", "Heavy sled push 6×30 ft"],
         "Hold Level 3": ["One hard attempt at the test every 2 weeks", "Keep its main exercise in your week, with fewer sets", "Spend the extra time on your weakest test"]
-      },
-      "photos": ["img/Bicycling_Stationary-0.jpg", "img/Bicycling_Stationary-1.jpg"]
+      }
     }
   ],
   "wallSquatFaults": {

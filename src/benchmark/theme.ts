@@ -11,6 +11,8 @@ export const B = {
   text: palette.text,
   muted: palette.muted,
   border: palette.border,
+  /** Between list rows: darker than `border`. */
+  divider: palette.divider,
   surface: palette.surface,
   background: palette.background,
   danger: palette.danger,

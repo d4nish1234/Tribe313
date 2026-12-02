@@ -102,13 +102,13 @@ npm run emulators:seed
 npm run start:local
 ```
 
-4. In the app, **sign out** of any real account first (the emulator doesn't know it), then sign in with one of the seeded accounts. The password for all of them is `test1234`:
+4. In the app, **sign out** of any real account first (the emulator doesn't know it), then sign in with one of the seeded accounts. The password for all of them is `demo1234`:
 
 | Account | What it is |
 |---|---|
-| `coach@test.local` | Approved admin (coach), with two benchmarks |
-| `member@test.local` | Approved member, with two benchmarks and an exercise from the coach |
-| `pending@test.local` | Waiting for approval |
+| `coach@example.com` | Approved admin (coach), with two benchmarks |
+| `member@example.com` | Approved member, with two benchmarks and an exercise from the coach |
+| `pending@example.com` | Waiting for approval |
 
 Good to know:
 

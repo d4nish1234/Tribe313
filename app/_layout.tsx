@@ -30,24 +30,24 @@ export default function RootLayout() {
               <Stack
                 // SDK 58 makes the iOS 26 header transparent (Liquid Glass) with
                 // content scrolling under it; our screens assume a solid header.
-                screenOptions={{ headerShown: false, headerBackTitle: 'Back', headerTransparent: false }}
+                screenOptions={{ headerShown: false, headerBackButtonDisplayMode: 'minimal', headerTransparent: false }}
               >
                 <Stack.Screen name="(auth)" />
                 <Stack.Screen name="(gate)" />
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-                <Stack.Screen name="pick" dangerouslySingular options={{ headerShown: true, title: 'Choose', headerBackTitle: 'Back' }} />
+                <Stack.Screen name="pick" dangerouslySingular options={{ headerShown: true, title: 'Choose' }} />
                 <Stack.Screen name="event/[id]" dangerouslySingular options={{ headerShown: true, title: 'Event' }} />
                 <Stack.Screen name="event/new" dangerouslySingular options={{ headerShown: true, title: 'New event', presentation: 'modal' }} />
                 <Stack.Screen name="event/edit/[id]" dangerouslySingular options={{ headerShown: true, title: 'Edit event', presentation: 'modal' }} />
-                <Stack.Screen name="settings" dangerouslySingular options={{ headerShown: true, title: 'Settings', headerBackTitle: 'Back' }} />
-                <Stack.Screen name="admin/index" dangerouslySingular options={{ headerShown: true, title: 'Admin', headerBackTitle: 'Back' }} />
-                <Stack.Screen name="admin/series/[id]" dangerouslySingular options={{ headerShown: true, title: 'Recurring event', headerBackTitle: 'Back' }} />
-                <Stack.Screen name="benchmark/entry/[date]" dangerouslySingular options={{ headerShown: true, title: 'Benchmark', headerBackTitle: 'Back' }} />
-                <Stack.Screen name="benchmark/progress" dangerouslySingular options={{ headerShown: true, title: 'Progress', headerBackTitle: 'Back' }} />
-                <Stack.Screen name="benchmark/history" dangerouslySingular options={{ headerShown: true, title: 'Past benchmarks', headerBackTitle: 'Back' }} />
-                <Stack.Screen name="benchmark/coach/index" dangerouslySingular options={{ headerShown: true, title: 'Coach', headerBackTitle: 'Back' }} />
-                <Stack.Screen name="benchmark/coach/[uid]" dangerouslySingular options={{ headerShown: true, title: 'Member', headerBackTitle: 'Back' }} />
+                <Stack.Screen name="settings" dangerouslySingular options={{ headerShown: true, title: 'Settings' }} />
+                <Stack.Screen name="admin/index" dangerouslySingular options={{ headerShown: true, title: 'Admin' }} />
+                <Stack.Screen name="admin/series/[id]" dangerouslySingular options={{ headerShown: true, title: 'Recurring event' }} />
+                <Stack.Screen name="benchmark/entry/[date]" dangerouslySingular options={{ headerShown: true, title: 'Benchmark' }} />
+                <Stack.Screen name="benchmark/progress" dangerouslySingular options={{ headerShown: true, title: 'Progress' }} />
+                <Stack.Screen name="benchmark/history" dangerouslySingular options={{ headerShown: true, title: 'Past benchmarks' }} />
+                <Stack.Screen name="benchmark/coach/index" dangerouslySingular options={{ headerShown: true, title: 'Coach' }} />
+                <Stack.Screen name="benchmark/coach/[uid]" dangerouslySingular options={{ headerShown: true, title: 'Member' }} />
               </Stack>
               <StatusBar style="dark" />
             </AuthProvider>

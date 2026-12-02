@@ -3,9 +3,10 @@ import { getVersion, LATEST_VERSION } from '../registry';
 import { scoreSession, weakestFirst } from '../engine/score';
 import { buildWorkouts } from '../engine/workouts';
 import { explainSets, tokenize } from '../engine/explain';
-import { LEVEL_LONG, LEVEL_SHORT, formatFtIn, formatTime, formatValue } from '../engine/format';
+import { LEVEL_LONG, LEVEL_SHORT, boxLines, formatFtIn, formatTime, formatValue } from '../engine/format';
 import { buildReportHtml } from '../engine/report';
 import { displayResult } from '../components/display';
+import { animationFor } from '../animations';
 import type { Session } from '../types';
 
 const base = (results: Session['results'], extra: Partial<Session> = {}): Session => ({
@@ -176,6 +177,12 @@ describe('v1 scoring', () => {
       expect(v1.goal('bench', s({ bench: 12, benchlb: 135 }))).toMatch(/under your bodyweight/);
       expect(v1.goal('dl', s({ dl: 500, dlreps: 3 }))).toBe('Lift 300 lb for 5 reps. 3 reps doesn’t count yet.');
       expect(v1.goal('farmer', s({ farmer: 300, farmerft: 150 }))).toBe('Carry 300 lb for 200 ft (61 m). 150 ft (46 m) doesn’t count yet.');
+    });
+
+    it('the second number’s hint shows only while it’s still the default', () => {
+      expect(v1.companion('bench')!.hint(false)).toBe('Set to your bodyweight');
+      expect(v1.companion('bench')!.hint(true)).toBeNull();
+      expect(v1.companion('dl')!.hint(false)).toBeNull();
     });
 
     it('shows both numbers', () => {
@@ -385,6 +392,12 @@ describe('standards and notes', () => {
 });
 
 describe('format', () => {
+  it('splits metres onto a second line for result boxes', () => {
+    expect(boxLines(formatValue('loops100', 5))).toEqual(['500 ft', '152 m']);
+    expect(boxLines('7′ 6″')).toEqual(['7′ 6″', null]);
+    expect(boxLines('175 lb')).toEqual(['175 lb', null]);
+  });
+
   it('formats values', () => {
     expect(formatValue('loops', 1)).toBe('1 loop');
     expect(formatValue('loops', 4)).toBe('4 loops');
@@ -413,15 +426,14 @@ describe('versioning', () => {
     ]);
   });
 
-  it('every scored test is in a workout and has plans; every logged test has a picture', () => {
+  it('every scored test is in a workout and has plans; every logged test has an animation', () => {
     const inWorkouts = v1.workouts.flatMap((w) => w.tests);
     for (const k of v1.scoredKeys) {
       expect(inWorkouts).toContain(k);
       expect(v1.tests[k].plans).not.toBeNull();
     }
-    for (const k of v1.logOrder) {
-      const t = v1.tests[k];
-      expect(Boolean(t.photos?.length) || Boolean(t.figure)).toBe(true);
+    for (const k of [...v1.logOrder, ...v1.scoredKeys]) {
+      expect(animationFor(k)).not.toBeNull();
     }
   });
 });
