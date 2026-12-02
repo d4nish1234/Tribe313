@@ -179,7 +179,6 @@ describe('v1 scoring', () => {
       expect(v1.goal('farmer', s({ farmer: 300, farmerft: 150 }))).toBe('Carry 300 lb for 200 ft (61 m). 150 ft (46 m) doesn’t count yet.');
     });
 
-
     it('the second number’s hint shows only while it’s still the default', () => {
       expect(v1.companion('bench')!.hint(false)).toBe('Set to your bodyweight');
       expect(v1.companion('bench')!.hint(true)).toBeNull();

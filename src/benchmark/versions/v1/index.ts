@@ -268,7 +268,6 @@ function resultLevel(key: string, s: Session): Level | null {
   return levelFromThresholds(v, allowed, t.better);
 }
 
-
 /** The highest level the farmer's carry distance allows. */
 function carryCap(s: Session): Level {
   const ft = s.results.farmerft;
