@@ -83,3 +83,17 @@ export function withMe(ranked: Ranked[], uid: string | undefined, top = TOP): { 
   const mine = ranked.find((r) => r.entry.uid === uid) ?? null;
   return { rows, me: mine && !rows.includes(mine) ? mine : null };
 }
+
+/**
+ * What the member's app should do to their own leaderboard doc.
+ * `next` is the summary it would write (JSON), or 'none' when the member has
+ * no scorable benchmarks; `last` is what it last wrote this run (null at
+ * start or after a failed write); `docHasStats` is whether the doc still
+ * holds numbers. With no benchmarks, the doc is cleared whenever it still
+ * holds numbers, even at app start, so a benchmark deleted on another
+ * phone, or while the app was closed, doesn't stay on the board.
+ */
+export function syncStep(next: string, last: string | null, docHasStats: boolean): 'write' | 'clear' | 'none' {
+  if (next === 'none') return docHasStats && last !== 'none' ? 'clear' : 'none';
+  return next === last ? 'none' : 'write';
+}

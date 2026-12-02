@@ -250,9 +250,13 @@ export function useLeaderboard(enabled = true) {
   return { loading: entries === null, entries: entries ?? [] };
 }
 
-/** Whether the member has hidden themself from the leaderboard (Settings). */
+/**
+ * The member's own leaderboard doc: whether they've hidden themself
+ * (Settings), and whether it still holds numbers (so a stale summary can be
+ * cleared after their last benchmark is deleted).
+ */
 export function useLeaderboardHidden(uid: string | undefined) {
-  const [hidden, setHidden] = useState<boolean | undefined>(undefined);
+  const [state, setState] = useState<{ hidden: boolean; hasStats: boolean } | undefined>(undefined);
   useEffect(() => {
     if (!uid) return;
     return resilient(
@@ -261,12 +265,13 @@ export function useLeaderboardHidden(uid: string | undefined) {
           leaderboardRef(uid),
           (snap) => {
             ok();
-            setHidden(snap.exists() && snap.data().hidden === true);
+            const data = snap.data();
+            setState({ hidden: data?.hidden === true, hasStats: typeof data?.score === 'number' });
           },
           fail,
         ),
-      () => setHidden((p) => p ?? false),
+      () => setState((p) => p ?? { hidden: false, hasStats: false }),
     );
   }, [uid]);
-  return { loading: hidden === undefined, hidden: hidden ?? false };
+  return { loading: state === undefined, hidden: state?.hidden ?? false, hasStats: state?.hasStats ?? false };
 }

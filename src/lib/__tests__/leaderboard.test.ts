@@ -2,6 +2,7 @@ import {
   boardName,
   currentRound,
   mostImproved,
+  syncStep,
   topScore,
   withMe,
   type LeaderboardEntry,
@@ -81,5 +82,26 @@ describe('withMe', () => {
   it('doesn’t repeat my row when I’m in the top places', () => {
     expect(withMe(ranked, 'm0').me).toBeNull();
     expect(withMe(ranked, undefined).me).toBeNull();
+  });
+});
+
+describe('syncStep', () => {
+  it('writes a new or changed summary, and nothing when it is unchanged', () => {
+    expect(syncStep('{"score":5}', null, false)).toBe('write');
+    expect(syncStep('{"score":6}', '{"score":5}', true)).toBe('write');
+    expect(syncStep('{"score":5}', '{"score":5}', true)).toBe('none');
+  });
+
+  it('clears a leftover summary at app start when no benchmarks are left', () => {
+    expect(syncStep('none', null, true)).toBe('clear');
+  });
+
+  it('clears after the last benchmark is deleted while the app is open', () => {
+    expect(syncStep('none', '{"score":5}', true)).toBe('clear');
+  });
+
+  it('does nothing with no benchmarks and nothing on the board, or a clear already sent', () => {
+    expect(syncStep('none', null, false)).toBe('none');
+    expect(syncStep('none', 'none', true)).toBe('none');
   });
 });

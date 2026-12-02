@@ -2,15 +2,16 @@ import { useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useBenchmarkSessions, useLeaderboardHidden } from '../benchmark/hooks';
 import { leaderboardStats } from '../benchmark/engine/leaderboard';
-import { clearLeaderboardStats, writeLeaderboardEntry } from '../benchmark/data';
-import { boardName } from '../lib/leaderboard';
+import { clearLeaderboardStats, sessionsFromServer, writeLeaderboardEntry } from '../benchmark/data';
+import { boardName, syncStep } from '../lib/leaderboard';
 import { isDemoAccount } from '../lib/members';
 
 /**
  * Keeps the signed-in member's leaderboard summary in step with their own
  * benchmarks: on every app start (which fills in members who benchmarked
- * before the leaderboard existed) and after every save. Writes only when the
- * summary changed. Demo accounts and members who aren't approved stay off.
+ * before the leaderboard existed, and clears a summary whose benchmarks were
+ * all deleted) and after every save or delete. Writes only when the summary
+ * changed. Demo accounts and members who aren't approved stay off.
  */
 export function useLeaderboardSync() {
   const { firebaseUser, appUser, isApproved } = useAuth();
@@ -31,16 +32,17 @@ export function useLeaderboardSync() {
     }
     const stats = leaderboardStats(sessions);
     const next = stats ? JSON.stringify({ name, ...stats }) : 'none';
-    if (next === last.current) return;
-    // No benchmarks at app start: nothing to write. Only clear the board
-    // when the last benchmark was deleted while the app was open.
-    const cleared = !stats && last.current !== null && last.current !== 'hidden';
+    const step = syncStep(next, last.current, board.hasStats);
     last.current = next;
-    if (!stats && !cleared) return;
-    const write = stats ? writeLeaderboardEntry(uid, { name, ...stats }) : clearLeaderboardStats(uid);
+    if (step === 'none') return;
+    const write =
+      step === 'write'
+        ? writeLeaderboardEntry(uid, { name, ...stats! })
+        : // Check the server first, so an empty offline cache never clears real numbers.
+          sessionsFromServer(uid).then((fresh) => (leaderboardStats(fresh) ? undefined : clearLeaderboardStats(uid)));
     // Try again on the next change if it failed.
     write.catch(() => {
       last.current = null;
     });
-  }, [uid, loading, sessions, name, board.loading, board.hidden]);
+  }, [uid, loading, sessions, name, board.loading, board.hidden, board.hasStats]);
 }

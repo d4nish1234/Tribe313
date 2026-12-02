@@ -5,6 +5,7 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocsFromServer,
   serverTimestamp,
   setDoc,
   writeBatch,
@@ -37,10 +38,20 @@ export async function writeLeaderboardEntry(
   await setDoc(leaderboardRef(uid), { ...entry, updatedAt: serverTimestamp() }, { merge: true });
 }
 
-/** After the member deletes their last benchmark: off the board, but "hidden" is kept. */
+/** When the member has no benchmarks left: off the board, but "hidden" is kept. */
 export async function clearLeaderboardStats(uid: string): Promise<void> {
   const cleared = Object.fromEntries(STAT_FIELDS.map((f) => [f, deleteField()]));
   await setDoc(leaderboardRef(uid), { ...cleared, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+/**
+ * The member's benchmarks straight from the server, never the cache. Used
+ * before taking a member off the board, so an empty offline cache can't
+ * clear real numbers.
+ */
+export async function sessionsFromServer(uid: string): Promise<Session[]> {
+  const snap = await getDocsFromServer(sessionsCol(uid));
+  return snap.docs.map((d) => d.data() as Session);
 }
 
 const STAT_FIELDS = ['name', 'score', 'maxScore', 'gained', 'testsDone', 'latestDate'] as const;
