@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { Platform, StyleSheet, View, type TextStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 import { Image } from 'expo-image';
+import { useReducedMotion } from 'react-native-reanimated';
 import { tokenize } from '../engine/explain';
 import { withWeights } from '../engine/weights';
 import { photoSource } from '../photos';
@@ -17,6 +18,8 @@ export interface ExplainContent {
   steps?: string[];
   standards?: string[] | null;
   photos?: string[] | null;
+  /** A looping animation (a bundled asset); shown instead of the photos. */
+  animation?: number | null;
   figure?: FigureKind;
 }
 
@@ -53,9 +56,22 @@ export function ExplainProvider({ children }: { children: ReactNode }) {
 
 function ExplainBody({ c }: { c: ExplainContent }) {
   const sources = (c.photos ?? []).map(photoSource).filter((s): s is number => s !== null);
+  // Reduce Motion: show the animation's first frame, still.
+  const reduced = useReducedMotion();
   return (
     <View style={{ gap: 12 }}>
-      {sources.length > 0 ? (
+      {c.animation ? (
+        <View>
+          <Image
+            source={c.animation}
+            style={styles.animation}
+            contentFit="contain"
+            autoplay={!reduced}
+            accessibilityLabel={`Animation of ${c.title}`}
+          />
+          <Text style={styles.credit}>Animation: Desk Break mannequin (MIT)</Text>
+        </View>
+      ) : sources.length > 0 ? (
         <View>
           <View style={styles.photos}>
             {sources.map((src, i) => (
@@ -158,6 +174,7 @@ const styles = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 23, color: B.text },
   photos: { flexDirection: 'row', gap: 8 },
   photoWrap: { flex: 1 },
+  animation: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: B.background },
   photo: { width: '100%', aspectRatio: 0.75, borderRadius: 8, backgroundColor: B.background },
   photoLabel: { textAlign: 'center', color: B.muted, marginTop: 4, fontSize: 13 },
   credit: { color: B.muted, fontSize: 12, marginTop: 6 },

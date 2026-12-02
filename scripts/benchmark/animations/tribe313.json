@@ -1,0 +1,118 @@
+{
+ "category": {
+  "id": "tribe313",
+  "he": "Tribe313",
+  "en": "Tribe313 tests"
+ },
+ "exercises": [
+  {
+   "id": "hand-release-push-up",
+   "view": "floor",
+   "he": "-",
+   "en": "Hand-release push-up",
+   "amount": "-",
+   "amount_en": "As many as you can",
+   "steps": [
+    "-"
+   ],
+   "steps_en": [
+    "Lower your chest to the floor.",
+    "Lift your hands off the floor.",
+    "Put them back and push up."
+   ],
+   "beat": 0.8,
+   "keys": [
+    {
+     "hips": [
+      63,
+      0,
+      0
+     ],
+     "arm": [
+      -63,
+      0,
+      10
+     ],
+     "elbow": [
+      0,
+      0,
+      0
+     ],
+     "foot": [
+      70,
+      0,
+      0
+     ],
+     "hold": 0.2
+    },
+    {
+     "hips": [
+      90,
+      0,
+      0
+     ],
+     "arm": [
+      45,
+      0,
+      40
+     ],
+     "elbow": [
+      -135,
+      0,
+      0
+     ],
+     "foot": [
+      80,
+      0,
+      0
+     ]
+    },
+    {
+     "hips": [
+      90,
+      0,
+      0
+     ],
+     "arm": [
+      0,
+      -25,
+      88
+     ],
+     "elbow": [
+      0,
+      0,
+      0
+     ],
+     "foot": [
+      80,
+      0,
+      0
+     ],
+     "hold": 0.3
+    },
+    {
+     "hips": [
+      90,
+      0,
+      0
+     ],
+     "arm": [
+      45,
+      0,
+      40
+     ],
+     "elbow": [
+      -135,
+      0,
+      0
+     ],
+     "foot": [
+      80,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

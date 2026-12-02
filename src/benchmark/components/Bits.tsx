@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LEVEL_LONG, LEVEL_SHORT } from '../engine/format';
 import { withWeights } from '../engine/weights';
+import { animationFor } from '../animations';
 import { photoSource } from '../photos';
 import { B } from '../theme';
 import type { BenchmarkVersion, FigureKind, Level } from '../types';
@@ -35,6 +36,7 @@ export function testExplainContent(
     steps: t.howToTest.map((s) => withWeights(s, ctx.bodyweight)),
     standards: v.standardsFor(key, ctx),
     photos: t.photos,
+    animation: animationFor(key),
     figure: t.photos ? undefined : t.figure,
   };
 }
