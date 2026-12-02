@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { AppButton } from '@/src/components/AppButton';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { latestVersion, getVersion } from '@/src/benchmark/registry';
-import { useBenchmarkSessions } from '@/src/benchmark/hooks';
+import { useBenchmarkSessions, useHasNewDraft } from '@/src/benchmark/hooks';
 import { knownSessions, scoreSession } from '@/src/benchmark/engine/score';
 import { LEVEL_LONG, formatDate, toIsoDate } from '@/src/benchmark/engine/format';
 import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/components/Explain';
@@ -35,6 +35,8 @@ function BenchmarkHome() {
   // "New benchmark" opens today's if there is one, so name it that way.
   const today = toIsoDate(new Date());
   const hasToday = sessions.some((s) => s.date === today);
+  // A benchmark started on this phone but not submitted yet.
+  const unfinished = useHasNewDraft(firebaseUser?.uid);
 
   if (loading) {
     return (
@@ -81,12 +83,14 @@ function BenchmarkHome() {
         icon="plus"
         onPress={() => router.push({ pathname: '/benchmark/entry/[date]', params: { date: 'new' } })}
       >
-        {hasToday ? 'Continue today’s benchmark' : 'New benchmark'}
+        {unfinished ? 'Finish your benchmark' : hasToday ? 'Continue today’s benchmark' : 'New benchmark'}
       </AppButton>
       <AppButton variant="secondary" icon="chart-line" onPress={() => router.push('/benchmark/progress')}>
         Progress
       </AppButton>
-      {latest && !hasToday ? (
+      {unfinished ? (
+        <Text style={styles.hint}>Your results are kept on this phone. Submit when all the tests are done.</Text>
+      ) : latest && !hasToday ? (
         <Text style={styles.hint}>A new benchmark starts with your last results. Change the ones that moved.</Text>
       ) : null}
     </ScrollView>

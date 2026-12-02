@@ -142,12 +142,24 @@ service cloud.firestore {
         && (!('latestDate' in d)
             || (d.latestDate is string && d.latestDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && (!('hidden' in d) || d.hidden is bool)
+        // A hidden member's row never holds their numbers.
+        && !(d.get('hidden', false) == true && 'score' in d)
         && d.updatedAt == request.time;
+    }
+
+    // A coach refreshing the board can write an approved member's row, but
+    // never their "hidden" choice, which is only theirs to make.
+    function coachFixesRow(uid) {
+      let before = resource == null ? {} : resource.data;
+      return isAdmin()
+        && get(/databases/$(database)/documents/users/$(uid)).data.status == 'approved'
+        && request.resource.data.get('hidden', null) == before.get('hidden', null);
     }
 
     match /leaderboard/{uid} {
       allow read: if isApproved();
-      allow create, update: if isApproved() && request.auth.uid == uid && validLeaderboard();
+      allow create, update: if isApproved() && validLeaderboard()
+        && (request.auth.uid == uid || coachFixesRow(uid));
       allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
     }
 

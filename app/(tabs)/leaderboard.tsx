@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLeaderboard } from '@/src/benchmark/hooks';
@@ -7,7 +7,9 @@ import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Ca
 import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/components/Explain';
 import { shortDate } from '@/src/benchmark/components/Charts';
 import { B, TAP } from '@/src/benchmark/theme';
-import { mostImproved, topScore, withMe, type LeaderboardEntry, type Ranked } from '@/src/lib/leaderboard';
+import { refreshMyRow, refreshWholeBoard } from '@/src/benchmark/boardRefresh';
+import { isDemoAccount } from '@/src/lib/members';
+import { boardName, mostImproved, topScore, withMe, type LeaderboardEntry, type Ranked } from '@/src/lib/leaderboard';
 
 type Board = 'improved' | 'score';
 
@@ -36,11 +38,41 @@ export default function LeaderboardTab() {
 }
 
 function Leaderboard() {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, appUser, isApproved } = useAuth();
   const explain = useExplain();
   const { loading, entries } = useLeaderboard();
   const [board, setBoard] = useState<Board>('improved');
+  const [refreshing, setRefreshing] = useState(false);
   const uid = firebaseUser?.uid;
+  const isAdmin = !!appUser?.isAdmin;
+  const onBoard = isApproved && !!appUser && !isDemoAccount(appUser);
+  const name = appUser ? boardName(appUser.firstName ?? '', appUser.lastName ?? '') : '';
+
+  /**
+   * Works the rows out again from the saved benchmarks: a coach's refresh
+   * fixes everyone's (filling in members whose app never wrote one), a
+   * member's fixes their own. The board updates itself from the live listener.
+   */
+  const refresh = useCallback(async () => {
+    if (isAdmin) await refreshWholeBoard();
+    else if (uid && onBoard) await refreshMyRow(uid, name);
+  }, [isAdmin, uid, onBoard, name]);
+
+  const pull = async () => {
+    setRefreshing(true);
+    try {
+      await refresh();
+    } catch {
+      // Offline or refused: the board keeps what it has.
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  // Coaches: once when the tab opens, so the board is complete without a pull.
+  useEffect(() => {
+    if (isAdmin) refreshWholeBoard().catch(() => {});
+  }, [isAdmin]);
 
   const improved = useMemo(() => mostImproved(entries), [entries]);
   const scores = useMemo(() => topScore(entries), [entries]);
@@ -56,7 +88,11 @@ function Leaderboard() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: B.background }} contentContainerStyle={cardStyles.content}>
+    <ScrollView
+      style={{ backgroundColor: B.background }}
+      contentContainerStyle={cardStyles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void pull()} tintColor={B.green} />}
+    >
       <View style={styles.switchRow} accessibilityRole="radiogroup">
         {(
           [

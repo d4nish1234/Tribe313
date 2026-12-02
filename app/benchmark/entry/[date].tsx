@@ -96,9 +96,11 @@ function Entry() {
 
   // Initialise once: the saved benchmark for this date (if any), then any device draft on top.
   useEffect(() => {
-    if (inited || sLoading || pLoading) return;
+    if (inited || sLoading || pLoading || !draftLoaded) return;
     const target = params.date === 'new' ? toIsoDate(new Date()) : params.date;
-    const existing = sessions.find((s) => s.date === target) ?? null;
+    // "New benchmark" goes back to an unfinished one on this phone first.
+    const unfinished = params.date === 'new' && draft !== null;
+    const existing = unfinished ? null : (sessions.find((s) => s.date === target) ?? null);
     if (existing) {
       setSavedDate(existing.date);
       setVersion(existing.version);
@@ -119,14 +121,14 @@ function Entry() {
       setForm(f);
     }
     setInited(true);
-  }, [inited, sLoading, pLoading, sessions, profile, params.date]);
+  }, [inited, sLoading, pLoading, draftLoaded, draft, sessions, profile, params.date]);
 
   // Apply the device draft for this benchmark once it's loaded (after init).
   useEffect(() => {
     if (!inited || draftApplied.current || !draftLoaded) return;
     draftApplied.current = true;
     if (draft) {
-      const { date: draftDate, writtenOn: _writtenOn, ...rest } = draft;
+      const { date: draftDate, writtenOn: _writtenOn, unsent: _unsent, ...rest } = draft;
       setForm((f) => {
         const results = { ...f.results, ...rest.results };
         // Drafts from before pre-fill have no `carried`: keep a mark only where
@@ -139,10 +141,10 @@ function Entry() {
         return { ...f, ...rest, results, carried };
       });
       if (draftDate) setDate(draftDate);
-      setToast('Restored your unsaved results');
+      setToast(savedDate ? 'Restored your unsaved results' : 'Picked up where you left off');
     }
     setReady(true);
-  }, [inited, draftLoaded, draft]);
+  }, [inited, draftLoaded, draft, savedDate]);
 
   const v: BenchmarkVersion | null = getVersion(version);
   const readOnly = !v;
@@ -218,13 +220,14 @@ function Entry() {
   });
 
   /**
-   * Saves the form as it is now. Called by auto-save shortly after each
-   * change. An offline write stays queued on the phone, so it gives up
-   * waiting after a few seconds instead of spinning.
+   * Saves the form as it is now: by Submit for a new benchmark, and by
+   * auto-save shortly after each change once it's been submitted. An offline
+   * write stays queued on the phone, so it gives up waiting after a few
+   * seconds instead of spinning. Says whether the server has it yet.
    */
-  const persist = async (f: Form = form, d: string = date) => {
+  const persist = async (f: Form = form, d: string = date): Promise<'landed' | 'queued' | 'failed'> => {
     // A save that lands after Delete would bring the benchmark back.
-    if (!uid || !v || f.bodyweight == null || deleting.current) return;
+    if (!uid || !v || f.bodyweight == null || deleting.current) return 'failed';
     const moving = savedDate !== null && d !== savedDate;
     setSaving(true);
     try {
@@ -282,16 +285,23 @@ function Entry() {
       setSaved({ ...f, results: { ...f.results }, wallSquatFaults: [...f.wallSquatFaults] });
       setSaveError(false);
       setToast(landed ? 'Saved ✓' : 'Saved on this phone. It uploads when you have signal.');
+      return landed ? 'landed' : 'queued';
     } catch {
       setSaveError(true);
+      return 'failed';
     } finally {
       setSaving(false);
     }
   };
 
-  // Auto-save: a moment after the last change, unless something blocks it or
-  // the date now clashes with another benchmark (that needs a yes first).
-  const canAutoSave = ready && !readOnly && !saving && dirty && !blocker && !collides && !saveError;
+  // A new benchmark stays on this phone until it's submitted, so coaches and
+  // the leaderboard only ever see finished ones.
+  const submitted = savedDate !== null;
+
+  // Auto-save, once submitted: a moment after the last change, unless
+  // something blocks it or the date now clashes with another benchmark (that
+  // needs a yes first).
+  const canAutoSave = submitted && ready && !readOnly && !saving && dirty && !blocker && !collides && !saveError;
   useEffect(() => {
     if (!canAutoSave) return;
     const t = setTimeout(() => void persist(), 700);
@@ -307,19 +317,45 @@ function Entry() {
   });
   useEffect(() => () => flush.current?.(), []);
 
+  // Tests done today: entered or confirmed, not still "Same as" last time.
+  const total = v?.logOrder.length ?? 0;
+  const done = (v?.logOrder ?? []).filter((k) => typeof form.results[k] === 'number' && !carried[k]).length;
+  const allDone = total > 0 && done === total;
+
+  /** Submit: sends the finished benchmark, then goes back to the Benchmark tab. */
+  const submit = async () => {
+    const result = await persist();
+    if (result === 'failed') return;
+    if (result === 'queued') {
+      Alert.alert('Submitted', 'It’s saved on this phone and uploads when you have signal.', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
+    } else router.back();
+  };
+
   const replaceAndSave = () =>
     Alert.alert(
       'Replace that benchmark?',
       `You already have a benchmark on ${formatDate(date)}. Saving will replace it.`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Replace', style: 'destructive', onPress: () => void persist() },
+        { text: 'Replace', style: 'destructive', onPress: () => void (submitted ? persist() : submit()) },
       ],
     );
 
-  // Tests done today: entered or confirmed, not still "Same as" last time.
-  const total = v?.logOrder.length ?? 0;
-  const done = (v?.logOrder ?? []).filter((k) => typeof form.results[k] === 'number' && !carried[k]).length;
+  /** Throws away a benchmark that was never submitted. */
+  const discard = () =>
+    Alert.alert('Discard this benchmark?', 'The results on this phone will be removed. This can’t be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: () => {
+          clearDraft('new');
+          router.back();
+        },
+      },
+    ]);
 
   const remove = () => {
     if (!uid || !savedDate) return;
@@ -599,6 +635,17 @@ function Entry() {
           >
             Delete this benchmark
           </AppButton>
+        ) : done > 0 && !readOnly ? (
+          <AppButton
+            variant="secondary"
+            icon="trash-can-outline"
+            tone="danger"
+            style={styles.deleteBtn}
+            onPress={discard}
+            disabled={saving}
+          >
+            Discard this benchmark
+          </AppButton>
         ) : null}
       </ScrollView>
 
@@ -613,13 +660,17 @@ function Entry() {
                 ? 'Saving…'
                 : saveError
                   ? 'Not saved yet'
-                  : collides
-                    ? ''
-                    : blocker && (dirty || nothingNew)
+                  : !submitted
+                    ? allDone && blocker
                       ? blocker
-                      : saved && !dirty
-                        ? 'Saved ✓'
-                        : ''}
+                      : 'Kept on this phone'
+                    : collides
+                      ? ''
+                      : blocker && (dirty || nothingNew)
+                        ? blocker
+                        : saved && !dirty
+                          ? 'Saved ✓'
+                          : ''}
             </Text>
           </View>
           <View
@@ -631,7 +682,20 @@ function Entry() {
           >
             <View style={[styles.fill, { width: `${total ? (done / total) * 100 : 0}%` }]} />
           </View>
-          {collides ? (
+          {!submitted ? (
+            <AppButton
+              icon="check"
+              onPress={() => void (collides ? replaceAndSave() : submit())}
+              disabled={saving || !allDone || !!blocker}
+              accessibilityHint={allDone ? undefined : 'Finish all the tests to submit'}
+            >
+              {allDone
+                ? collides
+                  ? `Submit and replace ${shortDate(date)}`
+                  : 'Submit benchmark'
+                : `Submit · ${total - done} test${total - done === 1 ? '' : 's'} left`}
+            </AppButton>
+          ) : collides ? (
             <AppButton onPress={replaceAndSave} disabled={saving}>
               {`Replace the ${shortDate(date)} benchmark`}
             </AppButton>
