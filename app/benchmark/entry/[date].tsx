@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Chip, Snackbar, Text } from 'react-native-paper';
+import { ActivityIndicator, Chip, Icon, Snackbar, Text } from 'react-native-paper';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -9,7 +9,7 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { getVersion, latestVersion } from '@/src/benchmark/registry';
 import { useBenchmarkProfile, useBenchmarkSessions, useEntryDraft, type EntryDraft } from '@/src/benchmark/hooks';
 import { deleteSession, saveSession } from '@/src/benchmark/data';
-import { formatDate, formatFeet, formatFtIn, formatValue, fromIsoDate, toIsoDate } from '@/src/benchmark/engine/format';
+import { boxLines, formatDate, formatFeet, formatFtIn, formatValue, fromIsoDate, toIsoDate } from '@/src/benchmark/engine/format';
 import { prefillFrom } from '@/src/benchmark/engine/progress';
 import { shortDate } from '@/src/benchmark/components/Charts';
 import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/components/Explain';
@@ -505,7 +505,7 @@ function Entry() {
                 const note = v.entryNote(key, form.bodyweight);
                 return (
                   <View key={key}>
-                    {i > 0 ? <View style={styles.divider} /> : null}
+                    {i > 0 ? <View style={styles.testDivider} /> : null}
                     <View style={styles.testRow}>
                       <CrossfadeThumb
                         photos={t.photos}
@@ -519,13 +519,19 @@ function Entry() {
                         <Text style={styles.testName}>{t.name}</Text>
                         {note ? <Text style={styles.muted}>{note}</Text> : null}
                         {v.timer(key) && !readOnly ? (
-                          <InfoLink
-                            label="⏱ Timer"
+                          <Pressable
                             onPress={() => {
                               setTiming(key);
                               setTimerOpen(true);
                             }}
-                          />
+                            accessibilityRole="button"
+                            accessibilityLabel={`Timer for ${t.name}`}
+                            hitSlop={6}
+                            style={({ pressed }) => [styles.timerPill, pressed && { backgroundColor: B.greenSoft }]}
+                          >
+                            <Icon source="timer-outline" size={16} color={B.green} />
+                            <Text style={styles.timerText}>Timer</Text>
+                          </Pressable>
                         ) : null}
                         {sameAs ? <Text style={styles.sameAs}>Same as {shortDate(sameAs)}</Text> : null}
                       </View>
@@ -699,11 +705,12 @@ function CompanionRow({
   if (!c.carries) sameAs = undefined;
   const set = form.results[c.key] ?? null;
   const shown = set ?? c.fallback(form.bodyweight);
+  const hint = c.hint(set != null);
   return (
     <View style={styles.subRow}>
       <View style={{ flex: 1 }}>
         <Text style={styles.fieldLabel}>{c.label}</Text>
-        <Text style={styles.muted}>{c.hint(set != null)}</Text>
+        {hint ? <Text style={styles.muted}>{hint}</Text> : null}
       </View>
       <ResultBox
         text={shown != null ? c.format(shown) : null}
@@ -730,6 +737,8 @@ function ResultBox({
   onPress: () => void;
   label: string;
 }) {
+  // A distance shows its metres on a second line, so the box stays narrow.
+  const [main, sub] = text ? boxLines(text) : [null, null];
   return (
     <Pressable
       onPress={onPress}
@@ -739,8 +748,9 @@ function ResultBox({
       style={[styles.box, !text && styles.boxEmpty, sameAs && styles.boxSame, unsaved && text != null && styles.boxUnsaved]}
     >
       <Text style={[styles.boxText, (!text || sameAs) && { color: B.muted, fontWeight: '400' }]}>
-        {text ?? 'Tap to add'}
+        {main ?? 'Tap to add'}
       </Text>
+      {sub ? <Text style={styles.boxSub}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -759,7 +769,24 @@ const styles = StyleSheet.create({
   fieldRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 60, gap: 12 },
   fieldLabel: { fontSize: 16, color: B.text, fontWeight: '500' },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: B.border },
+  // Between tests: darker and thicker than a field divider, so each test reads as its own block.
+  testDivider: { height: 1, backgroundColor: B.divider },
   testRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  timerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 6,
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: B.green,
+    backgroundColor: B.surface,
+  },
+  timerText: { color: B.green, fontSize: 14, fontWeight: '600' },
+  boxSub: { color: B.muted, fontSize: 12, fontVariant: ['tabular-nums'] },
   testName: { fontSize: 16, fontWeight: '600', color: B.text },
   muted: { color: B.muted, fontSize: 13 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

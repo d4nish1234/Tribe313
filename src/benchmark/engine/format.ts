@@ -32,6 +32,15 @@ export function formatFeet(ft: number): string {
   return `${ft} ft (${ftToM(ft)} m)`;
 }
 
+/**
+ * A result box's two lines: "200 ft (61 m)" → ["200 ft", "61 m"], so the
+ * metres sit under the feet in a narrow box. Anything else stays on one line.
+ */
+export function boxLines(text: string): [string, string | null] {
+  const m = /^(.+) \((\d+ m)\)$/.exec(text);
+  return m ? [m[1], m[2]] : [text, null];
+}
+
 export function formatValue(input: TestDef['input'], value: number | null | undefined): string {
   if (value === null || value === undefined) return '—';
   switch (input) {

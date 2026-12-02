@@ -123,8 +123,11 @@ export interface Companion {
   carries: boolean;
   /** What's shown and saved when the member doesn't change it. */
   fallback: (bodyweight: number | null) => number | null;
-  /** The grey line under it; `set` is false while it's still the fallback. */
-  hint: (set: boolean) => string;
+  /**
+   * The grey line under it, or null. `set` is false while it's still the
+   * fallback. The rules for what counts are in the test's (i) sheet.
+   */
+  hint: (set: boolean) => string | null;
   format: (value: number) => string;
 }
 

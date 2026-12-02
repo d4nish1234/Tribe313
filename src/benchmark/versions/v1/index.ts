@@ -133,8 +133,7 @@ const COMPANIONS: Record<string, Companion> = {
     label: 'Weight on the bar',
     carries: false,
     fallback: atBodyweight,
-    hint: (set) =>
-      set ? 'Your bodyweight or more counts' : 'Your bodyweight. Change it if you used a different weight.',
+    hint: (set) => (set ? null : 'Set to your bodyweight'),
     format: lb,
   },
   dl: {
@@ -142,7 +141,7 @@ const COMPANIONS: Record<string, Companion> = {
     label: 'Reps',
     carries: true,
     fallback: () => DEADLIFT_REPS,
-    hint: () => '5 reps or more counts',
+    hint: () => null,
     format: (n) => plural(n, 'rep'),
   },
   farmer: {
@@ -151,8 +150,7 @@ const COMPANIONS: Record<string, Companion> = {
     carries: true,
     // No default: the member picks how far they went (last time's is pre-filled).
     fallback: () => null,
-    hint: (set) =>
-      `${set ? '' : 'Pick how far you carried it. '}${formatFeet(CARRY_FT[0])} for Level 2 and 3, ${formatFeet(CARRY_FT[2])} for Level 4`,
+    hint: () => null,
     format: formatFeet,
   },
   sled: {
@@ -160,8 +158,7 @@ const COMPANIONS: Record<string, Companion> = {
     label: 'Sled weight',
     carries: false,
     fallback: atBodyweight,
-    hint: (set) =>
-      set ? 'Sled plus plates. Your bodyweight or more counts' : 'Your bodyweight. Change it if the sled was different.',
+    hint: (set) => (set ? null : 'Set to your bodyweight. Count the sled and plates.'),
     format: lb,
   },
 };
@@ -252,18 +249,25 @@ function levelFor(key: string, s: Session): Level | null {
     const weaker = weakerLeg(s);
     return weaker === null ? null : levelFromThresholds(weaker, WS1, 'higher');
   }
+  const level = resultLevel(key, s);
+  if (level === null) return null;
+  if (!companionOk(key, s)) return 0;
+  return key === 'farmer' ? (Math.min(level, carryCap(s)) as Level) : level;
+}
+
+/** The level a result reaches on its own, before its second number is checked. */
+function resultLevel(key: string, s: Session): Level | null {
   const v = s.results[key];
   if (!has(v)) return null;
   const t = tests[key];
   const th = thresholdsFor(key, s);
   if (!t || !th || !t.better) return null;
-  if (!companionOk(key, s)) return 0;
   // Weight targets allow for 5 lb plate steps.
   const allowed: Thresholds =
     key === 'dl' || key === 'farmer' ? [th[0] - ALLOWANCE, th[1] - ALLOWANCE, th[2] - ALLOWANCE] : th;
-  const level = levelFromThresholds(v, allowed, t.better);
-  return key === 'farmer' ? Math.min(level, carryCap(s)) as Level : level;
+  return levelFromThresholds(v, allowed, t.better);
 }
+
 
 /** The highest level the farmer's carry distance allows. */
 function carryCap(s: Session): Level {
