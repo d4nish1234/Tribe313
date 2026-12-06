@@ -6,6 +6,8 @@ import { HeaderMenu } from '@/src/components/HeaderMenu';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useOnboarded } from '@/src/hooks/useOnboarded';
 import { useLeaderboardSync } from '@/src/hooks/useLeaderboardSync';
+import { useAppConfig } from '@/src/hooks/useAppConfig';
+import { canSee } from '@/src/lib/appConfig';
 
 // Training is the first screen; there's no Home tab.
 export const unstable_settings = { initialRouteName: 'training' };
@@ -19,9 +21,12 @@ export default function TabsLayout() {
   // First run on this phone: onboarding before the tabs. Render nothing while
   // the flag is read (a few ms) so Training doesn't flash and start its listeners.
   const onboarded = useOnboarded(firebaseUser?.uid);
-  // Sunday Runs and Members aren't released yet: admins only.
+  // Who sees Sunday Runs and Members is set in the `config/app` doc
+  // (src/lib/appConfig.ts); Leaderboard isn't released: admins only.
   // `href: null` hides a tab without removing its screen.
-  const runs = isAdmin;
+  const config = useAppConfig();
+  const runs = canSee(config.SUNDAY_RUNS, isAdmin);
+  const members = canSee(config.MEMBERS, isAdmin);
   if (onboarded === false) return <Redirect href="/onboarding" />;
   if (onboarded === undefined) return null;
   return (
@@ -45,7 +50,7 @@ export default function TabsLayout() {
         name="members"
         options={{
           title: 'Members',
-          href: runs ? undefined : null,
+          href: members ? undefined : null,
           tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} />,
         }}
       />
@@ -60,8 +65,8 @@ export default function TabsLayout() {
         name="leaderboard"
         options={{
           title: 'Leaderboard',
-          // Not released yet: admins only, like Sunday Runs.
-          href: runs ? undefined : null,
+          // Not released yet: admins only.
+          href: isAdmin ? undefined : null,
           tabBarIcon: ({ color, size }) => <Ionicons name="trophy" color={color as string} size={size} />,
         }}
       />

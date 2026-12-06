@@ -62,6 +62,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // -------- APP CONFIG --------
+    // Switches like `SUNDAY_RUNS` (src/lib/appConfig.ts). Usually edited in the
+    // Firebase console, which skips these rules.
+    match /config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
     // -------- CARPOOL LOCATIONS --------
     match /carpoolLocations/{locId} {
       allow read: if isApproved();

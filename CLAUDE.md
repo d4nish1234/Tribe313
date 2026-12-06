@@ -51,7 +51,7 @@ Expo SDK 54 · expo-router 6 (typed routes) · React Native 0.81 · react-native
 - Choosing from a list: `await pickOne({...})` or `await pickMany({...})` from `src/lib/picker.ts`. It opens `app/pick.tsx`, a search field over card rows, and returns the chosen ids, or null on Back. Use it instead of building a new picker screen. Its options (`allowCustom`, `selected`, `keywords`, …) are documented at the top of the file.
 
 ## Unreleased features
-- Sunday Runs and Members are built but admin-only: their tabs use `href: isAdmin ? undefined : null` in `app/(tabs)/_layout.tsx`. Pushes about events aren't gated; keep prod free of events until release.
+- Who sees the Sunday Runs and Members tabs is set in the Firestore doc `config/app`: string fields `SUNDAY_RUNS` and `MEMBERS` (field names are upper snake case), each `"coaches"` (the default) or `"everyone"`. Admins always see both. Edit it in the Firebase console; no build or OTA needed. Defaults and parsing are in `src/lib/appConfig.ts` (`canSee`), read live by `useAppConfig` (cached on the phone for offline). New app-wide switches go there too. Pushes about events aren't gated; keep prod free of events until release.
 - There's no Home tab. Training is the first screen (`unstable_settings.initialRouteName`), and sign-in, onboarding and `app/index.tsx` all land on `/training`.
 
 ## Leaderboard (`app/(tabs)/leaderboard.tsx`)

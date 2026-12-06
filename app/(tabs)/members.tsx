@@ -14,7 +14,9 @@ import { AppButton } from '@/src/components/AppButton';
 
 export default function Members() {
   const { isAdmin, firebaseUser } = useAuth();
-  const { loading, members } = useMembers(true);
+  // Only coaches see evicted people (and pending ones are in Approvals), so
+  // members' phones only download approved members.
+  const { loading, members } = useMembers(isAdmin);
   const [sort, setSort] = useState<MemberSort>('name');
   const [confirm, setConfirm] = useState<AppUser | null>(null);
   const [reinstate, setReinstate] = useState<AppUser | null>(null);
