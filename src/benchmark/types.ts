@@ -51,6 +51,8 @@ export interface GlossaryEntry {
   matches: string[];
   explanation: string;
   photos: string[] | null;
+  /** A looping animation (a bundled asset), shown instead of the photos. Added by `glossaryFor`. */
+  animation?: number | null;
 }
 
 export interface Fault {
@@ -87,6 +89,8 @@ export interface BenchmarkProfile {
   heightIn: number | null;
   /** The 3 weekdays the member trains (`Date.getDay()`: 0 = Sunday). See src/lib/schedule.ts. */
   workoutDays?: number[];
+  /** Exercise swaps for the Training tab's workouts (see engine/swaps.ts). Read through `cleanSwaps`. */
+  swaps?: Record<string, string>;
 }
 
 export interface Assignment {
@@ -185,8 +189,6 @@ export interface BenchmarkVersion {
   lane: { key: string; fallback: number } | null;
   pickerDefault: (key: string) => number;
   explainer: (key: string, ctx?: { coachName?: string }) => Explainer;
-  /** Every exercise string in the plans and drills, for coach autocomplete. */
-  allExercises: () => string[];
   /** Short tips shown under "Good to know". */
   goodToKnow: { label: string; explainer: string }[];
 }

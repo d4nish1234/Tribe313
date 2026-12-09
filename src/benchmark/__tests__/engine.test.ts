@@ -289,8 +289,8 @@ describe('workouts', () => {
     const w = buildWorkouts(v1, null);
     expect(w.map((x) => x.name)).toEqual(['Leg Day', 'Upper Body Day', 'Grip & Cardio Day']);
     for (const workout of w) {
-      expect(workout.blocks[0].exercises.length).toBe(3);
-      workout.blocks.slice(1).forEach((b) => expect(b.exercises.length).toBeLessThanOrEqual(2));
+      expect(workout.blocks[0].lines.length).toBe(3);
+      workout.blocks.slice(1).forEach((b) => expect(b.lines.length).toBeLessThanOrEqual(2));
       workout.blocks.forEach((b) => expect(b.plan).toBe('Foundation -> Level 1'));
     }
   });
@@ -307,8 +307,8 @@ describe('workouts', () => {
   it('removes duplicate exercises within a workout', () => {
     const s = base({ bj: 82, sled: 3, splat: 2, dl: 500, ws2: 120, ws1l: 60, ws1r: 60 });
     const leg = buildWorkouts(v1, s).find((w) => w.name === 'Leg Day')!;
-    const all = leg.blocks.flatMap((b) => b.exercises.map((e) => e.toLowerCase()));
-    const nonHold = leg.blocks.filter((b) => b.plan !== 'Hold Level 3').flatMap((b) => b.exercises);
+    const all = leg.blocks.flatMap((b) => b.lines.map((e) => e.text.toLowerCase()));
+    const nonHold = leg.blocks.filter((b) => b.plan !== 'Hold Level 3').flatMap((b) => b.lines.map((l) => l.text));
     expect(new Set(nonHold).size).toBe(nonHold.length);
     expect(all.length).toBeGreaterThan(0);
   });

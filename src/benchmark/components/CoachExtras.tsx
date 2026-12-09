@@ -3,6 +3,7 @@ import { Text } from 'react-native-paper';
 import { CardBox, SectionHeader } from '@/src/components/Cards';
 import type { Assignment, BenchmarkVersion } from '../types';
 import { B } from '../theme';
+import { glossaryFor } from '../glossary';
 import { ExplainText, InfoLink, useExplain } from './Explain';
 
 /**
@@ -38,7 +39,7 @@ export function CoachExtras({
       <CardBox>
         {assignments.map((a, i) => (
           <View key={a.id} style={[styles.row, i > 0 && styles.rowBorder]}>
-            <ExplainText text={a.text} glossary={v.glossary} bodyweight={bodyweight} style={{ fontWeight: '600' }} />
+            <ExplainText text={a.text} glossary={glossaryFor(v)} bodyweight={bodyweight} style={{ fontWeight: '600' }} />
             {a.note ? <Text style={styles.muted}>{a.note}</Text> : null}
           </View>
         ))}

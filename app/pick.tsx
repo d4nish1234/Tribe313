@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
-import { Icon, Searchbar, Text } from 'react-native-paper';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { Chip, Icon, Searchbar, Text } from 'react-native-paper';
 import { Stack, router, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NavigationProp, ParamListBase } from '@react-navigation/native';
@@ -47,6 +47,8 @@ export default function PickScreen() {
 function PickBody({ req }: { req: PickRequest }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState(req.filter ?? req.filters?.[0]?.id ?? '');
+  const chip = req.filters?.find((f) => f.id === filter);
   const [chosen, setChosen] = useState<string[]>(req.selected ?? []);
   const closing = useRef(false);
 
@@ -57,12 +59,12 @@ function PickBody({ req }: { req: PickRequest }) {
   useEffect(() => navigation.addListener('beforeRemove', () => finishPick(req.key, null)), [navigation, req]);
 
   const rows = useMemo<Row[]>(() => {
-    const { custom, items } = filterPickItems(req.items, query, req.allowCustom);
+    const { custom, items } = filterPickItems(req.items, query, req.allowCustom, filter);
     return [
       ...(custom ? [{ kind: 'custom' as const, text: custom }] : []),
       ...items.map((it) => ({ kind: 'item' as const, id: it.id, title: it.title, subtitle: it.subtitle })),
     ];
-  }, [req, query]);
+  }, [req, query, filter]);
 
   // Close once only: a quick second tap would otherwise go back twice and
   // also pop the screen that opened the picker.
@@ -87,6 +89,7 @@ function PickBody({ req }: { req: PickRequest }) {
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: req.title }} />
       <View style={styles.searchWrap}>
+        {req.note ? <Text style={styles.note}>{req.note}</Text> : null}
         <Searchbar
           placeholder={req.searchPlaceholder ?? 'Search'}
           value={query}
@@ -96,6 +99,33 @@ function PickBody({ req }: { req: PickRequest }) {
           style={{ backgroundColor: palette.surface }}
         />
       </View>
+      {req.filters?.length ? (
+        <View style={styles.filtersWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.chips}
+          >
+            {req.filters.map((f) => {
+              const on = f.id === filter;
+              return (
+                <Chip
+                  key={f.id || '__all'}
+                  selected={on}
+                  showSelectedCheck
+                  onPress={() => setFilter(f.id)}
+                  style={on ? { backgroundColor: palette.primarySoft } : { backgroundColor: palette.surface }}
+                  compact
+                >
+                  {f.label}
+                </Chip>
+              );
+            })}
+          </ScrollView>
+          {chip?.hint ? <Text style={[cardStyles.muted, styles.hint]}>{chip.hint}</Text> : null}
+        </View>
+      ) : null}
       <FlatList
         data={rows}
         keyExtractor={(r) => (r.kind === 'custom' ? '__custom' : r.id)}
@@ -104,7 +134,9 @@ function PickBody({ req }: { req: PickRequest }) {
         contentContainerStyle={[styles.list, { paddingBottom: (req.multiple ? 96 : 24) + insets.bottom }]}
         ListEmptyComponent={
           <Text style={[cardStyles.muted, { paddingTop: 8 }]}>
-            {query.trim() ? `Nothing matches “${query.trim()}”.` : req.emptyText ?? 'Nothing to choose from.'}
+            {query.trim()
+              ? `Nothing matches “${query.trim()}”${chip?.id ? ` in ${chip.label}` : ''}.`
+              : req.emptyText ?? 'Nothing to choose from.'}
           </Text>
         }
         renderItem={({ item: r, index }) => {
@@ -146,6 +178,10 @@ function PickBody({ req }: { req: PickRequest }) {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   searchWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  note: { color: palette.text, fontSize: 15, marginBottom: 8 },
+  filtersWrap: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingBottom: 8 },
+  chips: { gap: 8, paddingHorizontal: 16 },
+  hint: { paddingHorizontal: 16, paddingTop: 6 },
   list: { paddingHorizontal: 16, paddingTop: 4, width: '100%', maxWidth: 560, alignSelf: 'center' },
   footer: {
     position: 'absolute',

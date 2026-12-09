@@ -14,6 +14,9 @@ import { displayResult } from '@/src/benchmark/components/display';
 import { CoachExtras } from '@/src/benchmark/components/CoachExtras';
 import { TestPlanBody, WeightNote } from '@/src/benchmark/components/TestPlan';
 import { WeekWorkouts } from '@/src/benchmark/components/WeekWorkouts';
+import { useSwapExercise } from '@/src/benchmark/components/SwapExercise';
+import { cleanSwaps, type Swaps } from '@/src/benchmark/engine/swaps';
+import { exerciseLibrary } from '@/src/benchmark/exercises';
 import { CardBox, CardRow, ExpandableCard, SectionHeader } from '@/src/components/Cards';
 import { Ionicons } from '@expo/vector-icons';
 import { B } from '@/src/benchmark/theme';
@@ -40,8 +43,10 @@ function Training() {
   const known = useMemo(() => knownSessions(sessions), [sessions]);
   const latest = known[0] ?? null;
   const v = latest ? getVersion(latest.version)! : latestVersion();
-  const workouts = useMemo(() => buildWorkouts(v, latest), [v, latest]);
   const { profile } = useBenchmarkProfile(firebaseUser?.uid);
+  const swaps = useMemo(() => cleanSwaps(exerciseLibrary(), profile?.swaps), [profile?.swaps]);
+  const workouts = useMemo(() => buildWorkouts(v, latest, swaps), [v, latest, swaps]);
+  const swapper = useSwapExercise(v, swaps);
   const savedDays = useMemo(() => normalizeDays(profile?.workoutDays), [profile?.workoutDays]);
   const names = useMemo(() => workouts.map((w) => w.name), [workouts]);
   const dayOf = useMemo(() => dayOfWorkout(savedDays, names), [savedDays, names]);
@@ -76,7 +81,15 @@ function Training() {
         right={<InfoLink label="How?" onPress={() => explain(v.explainer('week'))} />}
       />
       <WeightNote latest={latest} />
-      <WeekWorkouts v={v} workouts={workouts} bodyweight={latest?.bodyweight ?? null} dayOf={dayOf} />
+      <WeekWorkouts
+        v={v}
+        workouts={workouts}
+        bodyweight={latest?.bodyweight ?? null}
+        dayOf={dayOf}
+        onSwap={swapper.swap}
+        onUndo={swapper.undo}
+      />
+      {swapper.sheet}
       <WorkoutDaysPrompt saved={savedDays} names={names} />
 
       <CoachExtras v={v} assignments={assignments} bodyweight={latest?.bodyweight ?? null} />
@@ -93,6 +106,7 @@ function Training() {
           v={v}
           testKey={key}
           latest={latest}
+          swaps={swaps}
           open={openTest === key}
           onToggle={() => setOpenTest(openTest === key ? null : key)}
         />
@@ -119,12 +133,14 @@ function TestCard({
   v,
   testKey,
   latest,
+  swaps,
   open,
   onToggle,
 }: {
   v: BenchmarkVersion;
   testKey: string;
   latest: Session | null;
+  swaps: Swaps;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -139,7 +155,7 @@ function TestCard({
       open={open}
       onToggle={onToggle}
     >
-      <TestPlanBody v={v} testKey={testKey} latest={latest} />
+      <TestPlanBody v={v} testKey={testKey} latest={latest} swaps={swaps} />
     </ExpandableCard>
   );
 }

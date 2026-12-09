@@ -26,6 +26,14 @@ test keys to them in `src/benchmark/animations.ts`.
 | 800m run | `run` |
 | Assault bike | `assault-bike` |
 
+Exercises members can swap in (`src/benchmark/exercises`) have clips too, named by exercise id and
+mapped in `EXERCISE_ANIMATIONS` in the same file: `bodyweight-squat`, `sumo-squat`, `forward-lunge`,
+`reverse-lunge-to-squat`, `push-up`, `close-grip-push-up`, `pike-push-up`, `downward-dog`,
+`plank-shoulder-tap`, `plank-up-down`, `reverse-snow-angel`, `superman`, `superman-pull-back`,
+`glute-bridge`, `dead-bug`, `bicycle-crunch`, `flutter-kick`. Exercises that look the same as a test
+(plank, trap bar deadlift, …) reuse the test's clip (`SAME_AS_TEST`). The glute bridge, dead bug and
+superman poses start from desk-break's own `floor-lying.json`.
+
 ## Rebuild
 
 Needs Blender (`brew install --cask blender`) and `img2webp`/`cwebp` (Homebrew `webp`).

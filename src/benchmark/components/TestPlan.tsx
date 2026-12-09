@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { planForLevel, workoutFor } from '../engine/workouts';
+import { HOLD, planForLevel, workoutFor } from '../engine/workouts';
+import { planLine, type Swaps } from '../engine/swaps';
+import { exerciseLibrary } from '../exercises';
 import { shortDate } from './Charts';
 import { B, TAP } from '../theme';
+import { glossaryFor } from '../glossary';
 import { PLAN_KEYS, type BenchmarkVersion, type PlanKey, type Session } from '../types';
 import { testExplainContent } from './Bits';
 import { ExplainText, InfoLink, useExplain } from './Explain';
@@ -12,17 +15,20 @@ import { ExplainText, InfoLink, useExplain } from './Explain';
  * What a test shows on the Training tab, opened: the next goal, any wall
  * squat fixes, the plan picker with its target and exercises, and the test
  * rules. Shared by the Training tab's test cards and the Progress sheet so the
- * two can't drift apart. `latest` is the member's latest benchmark.
+ * two can't drift apart. `latest` is the member's latest benchmark; `swaps`,
+ * the member's exercise swaps, shows the plan with them (Training tab only).
  * Needs an ExplainProvider above it.
  */
 export function TestPlanBody({
   v,
   testKey,
   latest,
+  swaps,
 }: {
   v: BenchmarkVersion;
   testKey: string;
   latest: Session | null;
+  swaps?: Swaps;
 }) {
   const explain = useExplain();
   const t = v.tests[testKey];
@@ -53,7 +59,7 @@ export function TestPlanBody({
             {f.drills.map((d) => (
               <View key={d} style={styles.exerciseRow}>
                 <Text style={styles.exerciseNum}>•</Text>
-                <ExplainText text={d} glossary={v.glossary} bodyweight={bodyweight} style={{ flex: 1 }} />
+                <ExplainText text={d} glossary={glossaryFor(v)} bodyweight={bodyweight} style={{ flex: 1 }} />
               </View>
             ))}
           </View>
@@ -67,12 +73,20 @@ export function TestPlanBody({
         </View>
         <PlanPicker value={plan} onChange={setPlan} />
         {target ? <Text style={[styles.muted, { marginTop: 8 }]}>Target: {target}</Text> : null}
-        {t.plans?.[plan].map((ex, i) => (
-          <View key={ex} style={styles.exerciseRow}>
-            <Text style={styles.exerciseNum}>{i + 1}.</Text>
-            <ExplainText text={ex} glossary={v.glossary} bodyweight={bodyweight} style={{ flex: 1 }} />
-          </View>
-        ))}
+        {t.plans?.[plan].map((ex, i) => {
+          const line = swaps && plan !== HOLD ? planLine(exerciseLibrary(), ex, testKey, swaps) : null;
+          return (
+            <View key={ex} style={styles.exerciseRow}>
+              <Text style={styles.exerciseNum}>{i + 1}.</Text>
+              <View style={{ flex: 1 }}>
+                <ExplainText text={line?.text ?? ex} glossary={glossaryFor(v)} bodyweight={bodyweight} />
+                {line?.swapped ? (
+                  <Text style={styles.swapText}>Instead of {line.swapped.from.name}</Text>
+                ) : null}
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       <View style={[styles.rowBetween, styles.footer]}>
@@ -158,6 +172,7 @@ const styles = StyleSheet.create({
   muted: { color: B.muted, fontSize: 13 },
   weightNote: { color: B.muted, fontSize: 13, marginTop: -4, marginHorizontal: 4 },
   exerciseRow: { flexDirection: 'row', gap: 6, marginTop: 4 },
+  swapText: { fontSize: 13, color: B.goldText },
   exerciseNum: { width: 22, color: B.muted, fontSize: 16, lineHeight: 23 },
   goal: { backgroundColor: B.greenSoft, borderRadius: 10, padding: 10, gap: 2 },
   goalLabel: { fontWeight: '700', color: B.green, fontSize: 14 },
