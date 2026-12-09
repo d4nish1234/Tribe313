@@ -6,7 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useMembers } from '@/src/hooks/useMembers';
 import { getVersion, latestVersion } from '@/src/benchmark/registry';
-import { useAssignments, useBenchmarkSessions } from '@/src/benchmark/hooks';
+import { useAssignments, useBenchmarkProfile, useBenchmarkSessions } from '@/src/benchmark/hooks';
+import { cleanSwaps, swapSummary } from '@/src/benchmark/engine/swaps';
+import { exerciseLibrary } from '@/src/benchmark/exercises';
 import { addAssignment, removeAssignment } from '@/src/benchmark/data';
 import { knownSessions, scoreSession, weakestFirst } from '@/src/benchmark/engine/score';
 import { LEVEL_LONG, formatDate } from '@/src/benchmark/engine/format';
@@ -14,8 +16,10 @@ import { ExplainProvider, ExplainText, InfoLink, useExplain } from '@/src/benchm
 import { LevelBadge } from '@/src/benchmark/components/Bits';
 import { displayResult } from '@/src/benchmark/components/display';
 import { B } from '@/src/benchmark/theme';
+import { glossaryFor } from '@/src/benchmark/glossary';
 import { CardRow, rowDivider } from '@/src/components/Cards';
-import { pickOne, toPickItem } from '@/src/lib/picker';
+import { pickOne } from '@/src/lib/picker';
+import { REGION_FILTERS, exercisePickItems } from '@/src/benchmark/exercisePicker';
 import { AppButton } from '@/src/components/AppButton';
 
 export default function MemberScreen() {
@@ -35,28 +39,39 @@ function Member() {
   const name = member ? `${member.firstName} ${member.lastName}`.trim() : 'Member';
   const { loading, sessions } = useBenchmarkSessions(isAdmin ? uid : undefined);
   const { assignments } = useAssignments(isAdmin ? uid : undefined);
+  const { profile } = useBenchmarkProfile(isAdmin ? uid : undefined);
 
   const known = useMemo(() => knownSessions(sessions), [sessions]);
   const latest = known[0] ?? null;
   const v = latest ? getVersion(latest.version)! : latestVersion();
   const sc = latest ? scoreSession(latest) : null;
   const weakest = latest ? weakestFirst(latest).filter((k) => v.levelFor(k, latest) !== null).slice(0, 3) : [];
+  const swaps = swapSummary(exerciseLibrary(), v, cleanSwaps(exerciseLibrary(), profile?.swaps));
 
-  const [text, setText] = useState('');
+  const [exercise, setExercise] = useState('');
+  const [sets, setSets] = useState('');
+  const text = `${exercise.trim()} ${sets.trim()}`.trim().slice(0, 200);
   const [note, setNote] = useState('');
   const [adding, setAdding] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
-  // Pick from the plan's exercises, or type a new one (allowCustom).
+  // Pick from the exercise library (its usual sets and reps fill in, to change
+  // if needed), or type one that isn't in it (allowCustom).
   const chooseExercise = async () => {
+    const lib = exerciseLibrary();
+    const current = exercise ? lib.find(exercise) : null;
     const picked = await pickOne({
       title: 'Choose exercise',
-      items: latestVersion().allExercises().map(toPickItem),
-      selected: text ? [text] : [],
+      items: exercisePickItems(),
+      selected: current ? [current.exercise.id] : [],
+      filters: REGION_FILTERS,
       allowCustom: true,
       searchPlaceholder: 'Search or type an exercise',
     });
-    if (picked) setText(picked.slice(0, 200));
+    if (!picked) return;
+    const ex = lib.get(picked);
+    setExercise(ex ? ex.name : picked.slice(0, 200));
+    setSets(ex ? ex.dose : '');
   };
 
   if (!isAdmin) {
@@ -78,7 +93,8 @@ function Member() {
         coachUid: firebaseUser.uid,
         coachName: appUser?.firstName || 'Coach',
       });
-      setText('');
+      setExercise('');
+      setSets('');
       setNote('');
     } catch (e: any) {
       Alert.alert('Couldn’t add', String(e?.message ?? e));
@@ -153,6 +169,30 @@ function Member() {
         </View>
       )}
 
+      {swaps.length ? (
+        <>
+          <Text style={styles.group}>Swapped exercises</Text>
+          <Text style={styles.muted}>
+            Changes {member?.firstName || 'they'} made to their workouts. Benchmark tests don’t change. To suggest
+            something else, assign an exercise below.
+          </Text>
+          <View style={styles.card}>
+            {swaps.map((sw, i) => (
+              <View
+                key={`${sw.testName ?? ''}:${sw.from.id}`}
+                style={[styles.swapRow, i > 0 && styles.rowBorder]}
+                accessible
+              >
+                <Text style={styles.body}>{sw.to.name}</Text>
+                <Text style={styles.muted}>
+                  Instead of {sw.from.name} · {sw.testName ? `only for ${sw.testName.toLowerCase()}` : 'everywhere'}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
       <View style={styles.rowBetween}>
         <Text style={styles.group}>Assigned exercises</Text>
         <InfoLink label="How?" onPress={() => explain(v.explainer('coachhow'))} />
@@ -164,7 +204,7 @@ function Member() {
           assignments.map((a, i) => (
             <View key={a.id} style={[styles.row, i > 0 && styles.rowBorder, { alignItems: 'flex-start' }]}>
               <View style={{ flex: 1, paddingVertical: 4 }}>
-                <ExplainText text={a.text} glossary={v.glossary} />
+                <ExplainText text={a.text} glossary={glossaryFor(v)} />
                 <Text style={styles.muted}>
                   {a.note ? `${a.note} · ` : ''}by {a.addedByName}
                 </Text>
@@ -191,12 +231,23 @@ function Member() {
             onPress={chooseExercise}
             accessibilityHint="Opens the list of exercises to choose from"
             right={
-              <Text style={[styles.pickValue, !text && { color: B.muted }]} numberOfLines={2}>
-                {text || 'Choose'}
+              <Text style={[styles.pickValue, !exercise && { color: B.muted }]} numberOfLines={2}>
+                {exercise || 'Choose'}
               </Text>
             }
           />
         </View>
+        {exercise ? (
+          <TextInput
+            mode="outlined"
+            label="Sets and reps"
+            value={sets}
+            onChangeText={setSets}
+            placeholder="e.g. 3×10"
+            activeOutlineColor={B.green}
+            maxLength={60}
+          />
+        ) : null}
         <TextInput
           mode="outlined"
           label="Note (optional)"
@@ -229,6 +280,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: B.surface, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 4 },
   rowBorder: rowDivider,
+  swapRow: { minHeight: 56, paddingVertical: 8, justifyContent: 'center', gap: 2 },
   pickRow: { borderWidth: 1, borderColor: B.border, borderRadius: 10, paddingHorizontal: 12 },
   pickValue: { flexShrink: 1, maxWidth: '60%', textAlign: 'right', fontSize: 16, color: B.text },
   body: { fontSize: 15, color: B.text },

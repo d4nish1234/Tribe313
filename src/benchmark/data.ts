@@ -136,6 +136,18 @@ export async function saveWorkoutDays(uid: string, name: string, workoutDays: nu
   await setDoc(profileRef(uid), { name, workoutDays, updatedAt: serverTimestamp() }, { merge: true });
 }
 
+/**
+ * The member's exercise swaps (see engine/swaps.ts). `mergeFields` replaces the
+ * whole map, so a removed swap is really removed (a plain merge would keep it).
+ */
+export async function saveSwaps(uid: string, name: string, swaps: Record<string, string>): Promise<void> {
+  await setDoc(
+    profileRef(uid),
+    { name, swaps, updatedAt: serverTimestamp() },
+    { mergeFields: ['name', 'swaps', 'updatedAt'] },
+  );
+}
+
 export async function addAssignment(opts: {
   memberUid: string;
   text: string;

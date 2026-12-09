@@ -138,7 +138,13 @@ export function ExplainText({
         if (s.kind === 'text') return s.text;
         const onPress =
           s.kind === 'term'
-            ? () => show({ title: s.entry.term, text: s.entry.explanation, photos: s.entry.photos })
+            ? () =>
+                show({
+                  title: s.entry.term,
+                  text: s.entry.explanation,
+                  photos: s.entry.photos,
+                  animation: s.entry.animation,
+                })
             : () => show({ title: s.title, text: s.explanation });
         return (
           <Text key={i} style={underline} onPress={onPress} accessibilityRole="button" accessibilityHint="Explains this">

@@ -20,6 +20,12 @@
  * - `allowCustom`: offer "Use '<what they typed>'" when it isn't an exact item;
  *   the typed text comes back as the id. For free text with suggestions.
  * - `searchPlaceholder`, `emptyText`: wording.
+ * - `note`: a short line above the search ("Replacing Trap bar deadlift · 4×5").
+ * - `filters`: chips under the search, one chosen at a time. An item shows under
+ *   a chip when its `tags` include the chip's id; a chip with id '' shows
+ *   everything. `filter` is the chip chosen at first (the first one if unset).
+ *   A chip's `hint` is a grey line under the chips while it's chosen. The
+ *   search applies inside the chosen chip.
  *
  * Why a module-level request instead of route params: params are strings in a
  * URL, so they can't carry a list of hundreds of items or a callback. The
@@ -36,8 +42,17 @@ export interface PickItem {
   id: string;
   title: string;
   subtitle?: string | null;
-  /** Extra words to search on that aren't shown (e.g. an email). */
+  /** Extra words to search on that aren't shown (e.g. an email, or other names for an exercise). */
   keywords?: string;
+  /** Which filter chips this item shows under. */
+  tags?: string[];
+}
+
+export interface PickFilter {
+  /** Matched against items' `tags`; '' shows every item. */
+  id: string;
+  label: string;
+  hint?: string;
 }
 
 export interface PickOptions {
@@ -49,6 +64,9 @@ export interface PickOptions {
   allowCustom?: boolean;
   searchPlaceholder?: string;
   emptyText?: string;
+  note?: string;
+  filters?: PickFilter[];
+  filter?: string;
 }
 
 export interface PickRequest extends PickOptions {
@@ -121,16 +139,20 @@ export function toPickItem(text: string): PickItem {
 }
 
 /**
- * The rows to show for a search: matching items in their original order, plus
- * a "custom" row first when allowed and the text isn't already an item.
+ * The rows to show for a search: matching items under the chosen filter chip,
+ * in their original order, plus a "custom" row first when allowed and the text
+ * isn't already an item.
  */
 export function filterPickItems(
   items: PickItem[],
   query: string,
   allowCustom = false,
+  filter = '',
 ): { custom: string | null; items: PickItem[] } {
-  const matched = items.filter((it) =>
-    matchesWords(`${it.title} ${it.subtitle ?? ''} ${it.keywords ?? ''}`, query),
+  const matched = items.filter(
+    (it) =>
+      (!filter || (it.tags ?? []).includes(filter)) &&
+      matchesWords(`${it.title} ${it.subtitle ?? ''} ${it.keywords ?? ''}`, query),
   );
   const typed = query.trim();
   const exact = items.some((it) => it.title.trim().toLowerCase() === typed.toLowerCase());

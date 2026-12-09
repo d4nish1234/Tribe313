@@ -610,19 +610,6 @@ function explainer(key: string, ctx?: { coachName?: string }): Explainer {
   }
 }
 
-function allExercises(): string[] {
-  const set = new Set<string>();
-  for (const t of data.tests) {
-    if (!t.plans) continue;
-    for (const [k, items] of Object.entries(t.plans)) {
-      if (k === 'Hold Level 3') continue;
-      items.forEach((i) => set.add(i));
-    }
-  }
-  for (const f of Object.values(data.wallSquatFaults)) f.drills.forEach((d) => set.add(d));
-  return [...set].sort((a, b) => a.localeCompare(b));
-}
-
 export const v1: BenchmarkVersion = {
   version: 1,
   logOrder: data.testDayOrder,
@@ -652,7 +639,6 @@ export const v1: BenchmarkVersion = {
   picker,
   pickerDefault: (key) => data.pickerDefaults[key] ?? 0,
   explainer,
-  allExercises,
   goodToKnow: [
     { label: 'Rest a day between workouts', explainer: 'week' },
     { label: 'Warm up for 10 minutes first', explainer: 'warmup' },
