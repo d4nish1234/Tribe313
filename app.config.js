@@ -29,8 +29,9 @@ export default {
     android: {
       package: IS_DEV ? "com.tribe313.app.dev" : "com.tribe313.app",
       adaptiveIcon: {
-        backgroundColor: "#FFFFFF",
-        foregroundImage: "./assets/images/icon.png",
+        backgroundColor: "#1F3D2B",
+        // Same artwork, shrunk so Android's round/squircle masks don't clip the 3s.
+        foregroundImage: "./assets/images/adaptive-icon.png",
       },
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
@@ -53,9 +54,10 @@ export default {
           image: "./assets/images/splash-icon.png",
           imageWidth: 200,
           resizeMode: "contain",
-          backgroundColor: "#ffffff",
+          // Same green as the icon (theme primary), so the logo sits on one solid colour.
+          backgroundColor: "#1F3D2B",
           dark: {
-            backgroundColor: "#000000",
+            backgroundColor: "#1F3D2B",
           },
         },
       ],
@@ -69,8 +71,9 @@ export default {
       [
         "expo-notifications",
         {
-          icon: "./assets/images/icon.png",
-          color: "#ffffff",
+          // Android shows only the shape, so this must be white on transparent.
+          icon: "./assets/images/notification-icon.png",
+          color: "#1F3D2B",
         },
       ],
       "@react-native-community/datetimepicker",
