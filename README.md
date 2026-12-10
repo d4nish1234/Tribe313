@@ -1,4 +1,6 @@
-# Tribe313
+# 313 Tribe
+
+(Called Tribe313 before version 1.2.4. Technical IDs such as `com.tribe313.app`, the `tribe313` slug and scheme, and the `tribe-313` Firebase project keep the old name, because changing them would break the live app.)
 
 Closed-group mobile app for events, RSVPs, carpool rides, and attendance badges. React Native + Expo front end; Firebase Auth / Firestore / Cloud Functions back end; Expo Push for notifications.
 

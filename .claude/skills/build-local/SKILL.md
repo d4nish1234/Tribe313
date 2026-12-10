@@ -1,6 +1,6 @@
 ---
 name: build-local
-description: Build Tribe313 production store builds (iOS .ipa, Android .aab) on this Mac with `eas build --local`, verify them, and put them in builds/. Use when the user asks to build locally, make a store build, or produce an ipa/aab. Argument: ios, android or all (default all).
+description: Build 313 Tribe production store builds (iOS .ipa, Android .aab) on this Mac with `eas build --local`, verify them, and put them in builds/. Use when the user asks to build locally, make a store build, or produce an ipa/aab. Argument: ios, android or all (default all).
 ---
 
 # Local store builds

@@ -1,4 +1,10 @@
-# Tribe313
+# 313 Tribe
+
+The app is called **313 Tribe** (renamed from Tribe313 in 1.2.4). Use "313 Tribe" in anything people see: app text, notifications, store listings, the website. The old name stays in technical IDs that can't change without breaking the live app, so leave these as they are:
+- Bundle ID and package `com.tribe313.app` (`.dev` for the dev build). The stores tie the existing app and its users to them.
+- `slug: "tribe313"` (links the EAS project and OTA updates) and `scheme: "tribe313"` (deep links).
+- Firebase project `tribe-313`, emulator project `demo-tribe313`, the `tribe313` / `tribe313-functions` package names, the repo folder and the `builds/tribe313-*` file names.
+- Support page: `https://youngmomins.com/313Tribe/` (`/Tribe313` redirects there). The privacy policy keeps its URL, `/Tribe313-privacy-policy-and-account-deletion/`. The site is in `../TwoStrategy/young-momins-www`.
 
 Expo SDK 54 · expo-router 6 (typed routes) · React Native 0.81 · react-native-paper (MD3, light only) · Firebase JS SDK v12 (Auth, Firestore) · Cloud Functions v2 in `functions/`.
 
