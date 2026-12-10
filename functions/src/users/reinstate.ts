@@ -18,7 +18,7 @@ export const reinstateUser = onCall<{ uid: string }>(async (req) => {
 
   const targets = await targetForUser(targetUid);
   await sendPushes(targets, {
-    title: 'Welcome back to Tribe313',
+    title: 'Welcome back to 313 Tribe',
     body: 'Your membership has been reinstated.',
   });
 

@@ -2,9 +2,9 @@ const IS_DEV = process.env.APP_VARIANT === "development";
 
 export default {
   expo: {
-    name: IS_DEV ? "Tribe313 (Dev)" : "Tribe313",
+    name: IS_DEV ? "313 Tribe (Dev)" : "313 Tribe",
     slug: "tribe313",
-    version: "1.2.3",
+    version: "1.2.4",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "tribe313",
@@ -23,7 +23,7 @@ export default {
       },
       infoPlist: {
         NSLocationWhenInUseUsageDescription:
-          "Tribe313 uses your location to show directions to events and ride pickups.",
+          "313 Tribe uses your location to show directions to events and ride pickups.",
       },
     },
     android: {
@@ -65,7 +65,7 @@ export default {
         "expo-location",
         {
           locationAlwaysAndWhenInUsePermission:
-            "Tribe313 uses your location to show directions to events and ride pickups.",
+            "313 Tribe uses your location to show directions to events and ride pickups.",
         },
       ],
       [

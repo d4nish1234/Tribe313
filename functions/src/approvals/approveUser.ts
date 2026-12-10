@@ -17,7 +17,7 @@ export const approveUser = onCall<{ uid: string }>(async (req) => {
 
   const targets = await targetForUser(targetUid);
   await sendPushes(targets, {
-    title: 'Welcome to Tribe313',
+    title: 'Welcome to 313 Tribe',
     body: 'You have been approved. Open the app to see upcoming events.',
   });
 

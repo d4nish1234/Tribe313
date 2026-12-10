@@ -18,7 +18,7 @@ exports.approveUser = (0, https_1.onCall)(async (req) => {
     });
     const targets = await (0, push_1.targetForUser)(targetUid);
     await (0, push_1.sendPushes)(targets, {
-        title: 'Welcome to Tribe313',
+        title: 'Welcome to 313 Tribe',
         body: 'You have been approved. Open the app to see upcoming events.',
     });
     return { ok: true };

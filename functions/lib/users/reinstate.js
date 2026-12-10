@@ -19,7 +19,7 @@ exports.reinstateUser = (0, https_1.onCall)(async (req) => {
     });
     const targets = await (0, push_1.targetForUser)(targetUid);
     await (0, push_1.sendPushes)(targets, {
-        title: 'Welcome back to Tribe313',
+        title: 'Welcome back to 313 Tribe',
         body: 'Your membership has been reinstated.',
     });
     return { ok: true };

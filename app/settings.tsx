@@ -162,7 +162,7 @@ export default function Settings() {
       </AppButton>
 
       <DangerZone style={{ marginTop: 24 }}>
-        <Text>Permanently delete your Tribe313 account and profile.</Text>
+        <Text>Permanently delete your 313 Tribe account and profile.</Text>
         <AppButton variant="secondary" tone="danger" onPress={() => setConfirmDelete(true)}>
           Delete my account
         </AppButton>
