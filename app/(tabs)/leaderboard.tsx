@@ -10,8 +10,11 @@ import { B, TAP } from '@/src/benchmark/theme';
 import { refreshMyRow, refreshWholeBoard } from '@/src/benchmark/boardRefresh';
 import { isDemoAccount } from '@/src/lib/members';
 import { boardName, mostImproved, topScore, withMe, type LeaderboardEntry, type Ranked } from '@/src/lib/leaderboard';
+import { useChallengeNow } from '@/src/challenge/context';
+import { ChallengeBoard } from '@/src/challenge/components/ChallengeBoard';
+import { challengeTitle, rangeLabel } from '@/src/lib/challenge';
 
-type Board = 'improved' | 'score';
+type Board = 'improved' | 'score' | 'challenge';
 
 const HOW = {
   title: 'How the leaderboard works',
@@ -37,11 +40,44 @@ export default function LeaderboardTab() {
   );
 }
 
+/** What members see: the Challenge board, or when the next one starts. */
+function MemberBoard() {
+  const now = useChallengeNow();
+  if (now?.challenge === undefined) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+  const c = now.challenge;
+  return (
+    <ScrollView style={{ backgroundColor: B.background }} contentContainerStyle={cardStyles.content}>
+      {c ? (
+        <ChallengeBoard challenge={c} today={now.today} rotate />
+      ) : (
+        <View style={{ paddingVertical: 32, gap: 6 }}>
+          <Text style={[styles.caption, { textAlign: 'center', fontWeight: '700' }]}>No challenge on right now</Text>
+          <Text style={[cardStyles.muted, { textAlign: 'center' }]}>
+            {now.next
+              ? `Next: ${challengeTitle(now.next)}, ${rangeLabel(now.next.start, now.next.end)}. The board starts then.`
+              : 'The board comes back with the next challenge.'}
+          </Text>
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
 function Leaderboard() {
   const { firebaseUser, appUser, isApproved } = useAuth();
   const explain = useExplain();
   const { loading, entries } = useLeaderboard();
-  const [board, setBoard] = useState<Board>('improved');
+  const [chosen, setBoard] = useState<Board>('improved');
+  // "Challenge" is there while a challenge is on.
+  const now = useChallengeNow();
+  const challenge = now?.challenge ?? null;
+  const board: Board = chosen === 'challenge' && !challenge ? 'improved' : chosen;
   const [refreshing, setRefreshing] = useState(false);
   const uid = firebaseUser?.uid;
   const isAdmin = !!appUser?.isAdmin;
@@ -76,8 +112,11 @@ function Leaderboard() {
 
   const improved = useMemo(() => mostImproved(entries), [entries]);
   const scores = useMemo(() => topScore(entries), [entries]);
-  const ranked = board === 'improved' ? improved.ranked : scores;
+  const ranked = board === 'improved' ? improved.ranked : board === 'score' ? scores : [];
   const { rows, me } = withMe(ranked, uid);
+
+  // Members only get the Challenge board for now; Most improved and Top score stay coaches-only.
+  if (!isAdmin) return <MemberBoard />;
 
   if (loading) {
     return (
@@ -98,6 +137,7 @@ function Leaderboard() {
           [
             ['improved', 'Most improved'],
             ['score', 'Top score'],
+            ...(challenge ? ([['challenge', 'Challenge']] as const) : []),
           ] as const
         ).map(([key, label], i) => {
           const on = board === key;
@@ -114,6 +154,13 @@ function Leaderboard() {
           );
         })}
       </View>
+      {board === 'challenge' && challenge && now ? (
+        <>
+          <Text style={styles.caption}>Who’s keeping up with {challengeTitle(challenge)}</Text>
+          <ChallengeBoard challenge={challenge} today={now.today} rotate />
+        </>
+      ) : (
+        <>
       <View style={styles.captionRow}>
         <Text style={styles.caption}>
           {board === 'improved' ? 'Levels gained since each member’s last benchmark' : 'Latest benchmark score'}
@@ -160,6 +207,8 @@ function Leaderboard() {
           </CardBox>
         </>
       ) : null}
+        </>
+      )}
     </ScrollView>
   );
 }

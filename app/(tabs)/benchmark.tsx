@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
+import { useAccess } from '@/src/hooks/useAccess';
 import { AppButton } from '@/src/components/AppButton';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { latestVersion, getVersion } from '@/src/benchmark/registry';
@@ -17,6 +18,9 @@ import { B } from '@/src/benchmark/theme';
  * The training plan is on the Training tab.
  */
 export default function BenchmarkTab() {
+  const access = useAccess();
+  // Hidden from members without the Benchmark switch; Training sends them on.
+  if (!access.benchmark) return <Redirect href="/training" />;
   return (
     <ExplainProvider>
       <BenchmarkHome />

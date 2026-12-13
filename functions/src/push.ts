@@ -58,6 +58,26 @@ export async function targetsForAllApproved(excludeUid?: string): Promise<PushTa
   return out;
 }
 
+/** Approved members with notifications on and the Challenge switch on (coaches always). */
+export async function targetsForChallenge(): Promise<PushTarget[]> {
+  // Until `CHALLENGES` in config/app is "everyone" (src/lib/appConfig.ts),
+  // challenges are coaches-only, so only coaches get the push.
+  const config = await db.doc('config/app').get();
+  const released = config.get('CHALLENGES') === 'everyone';
+  const snap = await db
+    .collection('users')
+    .where('status', '==', 'approved')
+    .where('notificationsEnabled', '==', true)
+    .get();
+  const out: PushTarget[] = [];
+  for (const d of snap.docs) {
+    const data = d.data() as { expoPushToken?: string; isAdmin?: boolean; access?: { challenge?: boolean } };
+    if (!data.isAdmin && (!released || data.access?.challenge === false)) continue;
+    if (data.expoPushToken) out.push({ token: data.expoPushToken, uid: d.id });
+  }
+  return out;
+}
+
 export async function targetsForAdmins(excludeUid?: string): Promise<PushTarget[]> {
   const snap = await db.collection('users').where('isAdmin', '==', true).get();
   const out: PushTarget[] = [];

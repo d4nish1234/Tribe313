@@ -40,9 +40,15 @@ export default function RootLayout() {
                 <Stack.Screen name="event/[id]" dangerouslySingular options={{ headerShown: true, title: 'Event' }} />
                 <Stack.Screen name="event/new" dangerouslySingular options={{ headerShown: true, title: 'New event', presentation: 'modal' }} />
                 <Stack.Screen name="event/edit/[id]" dangerouslySingular options={{ headerShown: true, title: 'Edit event', presentation: 'modal' }} />
+                <Stack.Screen name="event/workout/add" dangerouslySingular options={{ headerShown: true, title: 'Add workout', headerBackTitle: 'Back' }} />
+                <Stack.Screen name="event/workout/[id]" dangerouslySingular options={{ headerShown: true, title: 'Check the workout', headerBackTitle: 'Back' }} />
+                <Stack.Screen name="event/workout/item" options={{ headerShown: true, title: 'Exercise', headerBackTitle: 'Back' }} />
                 <Stack.Screen name="settings" dangerouslySingular options={{ headerShown: true, title: 'Settings' }} />
                 <Stack.Screen name="admin/index" dangerouslySingular options={{ headerShown: true, title: 'Admin' }} />
                 <Stack.Screen name="admin/series/[id]" dangerouslySingular options={{ headerShown: true, title: 'Recurring event' }} />
+                <Stack.Screen name="admin/access" dangerouslySingular options={{ headerShown: true, title: 'Member access', headerBackTitle: 'Back' }} />
+                <Stack.Screen name="admin/challenges/index" dangerouslySingular options={{ headerShown: true, title: 'Challenges', headerBackTitle: 'Back' }} />
+                <Stack.Screen name="admin/challenges/[id]" dangerouslySingular options={{ headerShown: true, title: 'Challenge', headerBackTitle: 'Back' }} />
                 <Stack.Screen name="benchmark/entry/[date]" dangerouslySingular options={{ headerShown: true, title: 'Benchmark' }} />
                 <Stack.Screen name="benchmark/progress" dangerouslySingular options={{ headerShown: true, title: 'Progress' }} />
                 <Stack.Screen name="benchmark/history" dangerouslySingular options={{ headerShown: true, title: 'Past benchmarks' }} />

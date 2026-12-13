@@ -1,11 +1,11 @@
 import { ScrollView } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
-import { cardStyles } from '@/src/components/Cards';
 import { CarpoolSection } from '@/src/components/admin/CarpoolSection';
 import { ApprovalsSection } from '@/src/components/admin/ApprovalsSection';
 import { RecurringSection } from '@/src/components/admin/RecurringSection';
+import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 
 /** Admin tools in one place: carpool pickup points, recurring events, then membership approvals. */
 export default function Admin() {
@@ -17,6 +17,15 @@ export default function Admin() {
       <CarpoolSection />
       <RecurringSection />
       <ApprovalsSection />
+      <SectionHeader title="Members" />
+      <CardBox>
+        <CardRow
+          first
+          title="Member access"
+          subtitle="Who can use Benchmark and Challenge"
+          onPress={() => router.push('/admin/access')}
+        />
+      </CardBox>
     </ScrollView>
   );
 }

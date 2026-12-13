@@ -11,6 +11,8 @@ import { CardRow, CardSlice, SectionHeader, cardStyles } from '@/src/components/
 import type { AppUser } from '@/src/types';
 import { groupMembers, type MemberSort } from '@/src/lib/members';
 import { AppButton } from '@/src/components/AppButton';
+import { AccessSheet } from '@/src/components/admin/AccessSheet';
+import { accessLine, accessOf } from '@/src/lib/access';
 
 export default function Members() {
   const { isAdmin, firebaseUser } = useAuth();
@@ -22,6 +24,9 @@ export default function Members() {
   const [reinstate, setReinstate] = useState<AppUser | null>(null);
   const [adminAction, setAdminAction] = useState<{ user: AppUser; type: 'promote' | 'demote' } | null>(null);
   const [menuUid, setMenuUid] = useState<string | null>(null);
+  // Whose access sheet is open; read from the live list so the switches follow saves.
+  const [accessUid, setAccessUid] = useState<string | null>(null);
+  const accessUser = accessUid ? (members.find((m) => m.uid === accessUid) ?? null) : null;
   const [busy, setBusy] = useState(false);
 
   const [query, setQuery] = useState('');
@@ -88,6 +93,8 @@ export default function Members() {
     const canEvict = !isSelf && !item.isAdmin;
     const canDemote = !isSelf && item.isAdmin && !item.isSeedAdmin;
     const canPromote = !item.isAdmin;
+    // Coaches always have everything, so only members get switches.
+    const canAccess = !item.isAdmin && item.status === 'approved';
 
     let right: ReactNode = null;
     if (isAdmin && isEvicted) {
@@ -99,7 +106,7 @@ export default function Members() {
           onPress={() => setReinstate(item)}
         />
       );
-    } else if (isAdmin && (canEvict || canPromote || canDemote)) {
+    } else if (isAdmin && (canEvict || canPromote || canDemote || canAccess)) {
       right = (
         <Menu
           visible={menuUid === item.uid}
@@ -112,6 +119,16 @@ export default function Members() {
             />
           }
         >
+          {canAccess && (
+            <Menu.Item
+              leadingIcon="toggle-switch-outline"
+              title="Access"
+              onPress={() => {
+                setMenuUid(null);
+                setAccessUid(item.uid);
+              }}
+            />
+          )}
           {canPromote && (
             <Menu.Item
               leadingIcon="shield-account"
@@ -160,6 +177,7 @@ export default function Members() {
                 {item.email}
               </Text>
             )}
+            {isAdmin && canAccess && <Text style={cardStyles.muted}>{accessLine(accessOf(item))}</Text>}
             {isAdmin && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 {showAlert ? <Icon source="alert-circle" color={palette.danger} size={14} /> : null}
@@ -314,6 +332,7 @@ export default function Members() {
           </Dialog.Actions>
         </Dialog>
       </Portal>
+      <AccessSheet user={accessUser} onClose={() => setAccessUid(null)} />
     </View>
   );
 }

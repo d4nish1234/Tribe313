@@ -171,6 +171,101 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
     }
 
+    // -------- CHALLENGES --------
+    // `challenges/{id}`: set up by coaches (src/lib/challenge.ts), 7 to 62
+    // days, 1 to 6 exercises. A challenge can be created to start today or
+    // later, and changed or deleted only before it starts. Dates are Toronto
+    // calendar dates; the rules compare them as UTC days, so near midnight
+    // they can turn a few hours early. Overlaps are checked by the app (rules
+    // can't query).
+    function dayStart(date) {
+      return timestamp.date(int(date.split('-')[0]), int(date.split('-')[1]), int(date.split('-')[2]));
+    }
+    function isDay(s) {
+      return s is string && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    // Started: its first UTC day has begun.
+    function started(start) {
+      return request.time >= dayStart(start);
+    }
+
+    function validExercise(x, days) {
+      return x.keys().hasOnly(['exerciseId', 'name', 'goal', 'targets'])
+        && (x.exerciseId == null || (x.exerciseId is string && x.exerciseId.size() <= 80))
+        && x.name is string && x.name.size() >= 1 && x.name.size() <= 60
+        && x.goal is int && x.goal >= 1 && x.goal <= 100000
+        // One number per day; rules can't add them up, the app does.
+        && x.targets is list && x.targets.size() == days;
+    }
+
+    function validChallenge() {
+      let d = request.resource.data;
+      let ms = isDay(d.start) && isDay(d.end)
+        ? dayStart(d.end).toMillis() - dayStart(d.start).toMillis() : -1;
+      let days = ms / 86400000 + 1;
+      let ex = d.exercises;
+      return d.keys().hasOnly(['name', 'start', 'end', 'restDays', 'exercises',
+                               'createdBy', 'updatedAt', 'startPushSentAt', 'endReminderSentAt'])
+        && d.name is string && d.name.size() <= 40
+        && ms >= 6 * 86400000 && ms <= 61 * 86400000
+        // Starts today (UTC) or later.
+        && request.time < dayStart(d.start) + duration.value(1, 'd')
+        && d.restDays is list && d.restDays.size() <= 6 && d.restDays.hasOnly([0, 1, 2, 3, 4, 5, 6])
+        && ex is list && ex.size() >= 1 && ex.size() <= 6
+        && validExercise(ex[0], days)
+        && (ex.size() < 2 || validExercise(ex[1], days))
+        && (ex.size() < 3 || validExercise(ex[2], days))
+        && (ex.size() < 4 || validExercise(ex[3], days))
+        && (ex.size() < 5 || validExercise(ex[4], days))
+        && (ex.size() < 6 || validExercise(ex[5], days))
+        && d.createdBy == request.auth.uid
+        && d.updatedAt == request.time
+        && !d.diff(resource == null ? {} : resource.data).affectedKeys()
+              .hasAny(['startPushSentAt', 'endReminderSentAt']);
+    }
+
+    match /challenges/{id} {
+      allow read: if isApproved();
+      allow create: if isAdmin() && validChallenge();
+      allow update: if isAdmin() && !started(resource.data.start) && validChallenge();
+      allow delete: if isAdmin() && !started(resource.data.start);
+
+      // One member's challenge, written by their own app. Everyone approved
+      // reads them all for the board. Like the leaderboard, it's friendly:
+      // shape and range are checked (never past an exercise's goal), not the
+      // daily plan.
+      match /entries/{uid} {
+        function totalOk(totals, ex, i) {
+          return !(string(i) in totals)
+            || (i < ex.size() && totals[string(i)] is int && totals[string(i)] >= 0
+                && totals[string(i)] <= ex[i].goal);
+        }
+        function validEntry(c) {
+          let d = request.resource.data;
+          let ex = c.exercises;
+          return d.keys().hasOnly(['uid', 'name', 'totals', 'days', 'reachedAt', 'updatedAt'])
+            && d.uid == uid
+            && d.name is string && d.name.size() <= 60
+            && d.totals is map && d.totals.keys().hasOnly(['0', '1', '2', '3', '4', '5'])
+            && totalOk(d.totals, ex, 0) && totalOk(d.totals, ex, 1) && totalOk(d.totals, ex, 2)
+            && totalOk(d.totals, ex, 3) && totalOk(d.totals, ex, 4) && totalOk(d.totals, ex, 5)
+            && d.days is map && d.days.keys().hasOnly(['0', '1', '2', '3', '4', '5'])
+            && d.reachedAt == request.time
+            && d.updatedAt == request.time;
+        }
+        allow read: if isApproved();
+        // While it's on: from its first UTC day until Toronto's last evening
+        // (the end's UTC day plus 30 hours).
+        allow create, update: if isApproved() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/challenges/$(id))
+          && started(get(/databases/$(database)/documents/challenges/$(id)).data.start)
+          && request.time < dayStart(get(/databases/$(database)/documents/challenges/$(id)).data.end)
+                            + duration.value(30, 'h')
+          && validEntry(get(/databases/$(database)/documents/challenges/$(id)).data);
+        allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      }
+    }
+
     // -------- BENCHMARK --------
     // Each member owns their own benchmark data. Admins (coaches) can read
     // everyone's and assign exercises; they can't edit a member's results.

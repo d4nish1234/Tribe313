@@ -13,7 +13,13 @@
  *   coach@example.com    approved admin (coach), with two benchmarks
  *   member@example.com   approved member, with two benchmarks and a coach extra
  *   pending@example.com  waiting for approval
+ *
+ * Also a push-ups and squats challenge that started 10 days ago (member a
+ * little behind, so the dial shows catch-up) and a lunges one set up after it.
  */
+
+import challengeMaths from '../../functions/lib/shared/challenge.js';
+import recurrence from '../../functions/lib/shared/recurrence.js';
 
 const PROJECT = 'demo-tribe313';
 const HOST = process.env.EMULATOR_HOST || '127.0.0.1';
@@ -181,6 +187,52 @@ async function main() {
     bench: 15, benchlb: 195, pull: 20, hrp: 40,
     hang: 120, plank: 180, ws2: 120, ws1l: 120, ws1r: 125, run: 165, bike: 50,
   });
+
+  // A challenge on now (started 10 days ago, 28 days) and one coming after it.
+  const { addDays, planTargets } = challengeMaths;
+  const today = recurrence.dateIn(Date.now());
+  const exercise = (start, end, exerciseId, name, goal) => ({
+    exerciseId,
+    name,
+    goal,
+    targets: planTargets(start, end, goal, [3, 6]),
+  });
+  const challenge = (name, start, end, exercises) => ({
+    name,
+    start,
+    end,
+    restDays: [3, 6],
+    exercises: exercises.map(([id, n, goal]) => exercise(start, end, id, n, goal)),
+    createdBy: coach,
+    updatedAt: new Date(),
+  });
+  const start = addDays(today, -10);
+  const end = addDays(start, 27);
+  const now = challenge('Holiday challenge', start, end, [
+    ['push-up', 'Push-ups', 600],
+    ['bodyweight-squat', 'Bodyweight squats', 800],
+  ]);
+  await put('challenges/seed-now', now);
+  const nextStart = addDays(end, 8);
+  await put('challenges/seed-next', challenge('', nextStart, addDays(nextStart, 20), [[null, 'Lunges', 500]]));
+  // The coach kept up every day before today; the member skipped every third workout.
+  const entry = async (uid, name, skipEvery) => {
+    const days = {};
+    const totals = {};
+    now.exercises.forEach((x, ex) => {
+      const byDay = {};
+      let n = 0;
+      for (let i = 0; addDays(start, i) < today; i++) {
+        const t = x.targets[i];
+        if (t > 0 && !(skipEvery && ++n % skipEvery === 0)) byDay[addDays(start, i)] = t;
+      }
+      days[String(ex)] = byDay;
+      totals[String(ex)] = Object.values(byDay).reduce((a, b) => a + b, 0);
+    });
+    await put(`challenges/seed-now/entries/${uid}`, { uid, name, totals, days, reachedAt: new Date(), updatedAt: new Date() });
+  };
+  await entry(coach, 'Coach T.', 0);
+  await entry(member, 'Member T.', 3);
 
   console.log(`Seeded ${PROJECT}. Sign in with coach@example.com, member@example.com or pending@example.com, password ${PASSWORD}.`);
 }

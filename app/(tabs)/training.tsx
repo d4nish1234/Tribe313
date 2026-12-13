@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
+import { Redirect } from 'expo-router';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useAccess } from '@/src/hooks/useAccess';
 import { getVersion, latestVersion } from '@/src/benchmark/registry';
 import { useAssignments, useBenchmarkProfile, useBenchmarkSessions } from '@/src/benchmark/hooks';
 import { WorkoutDaysPrompt } from '@/src/benchmark/components/WorkoutDays';
@@ -28,6 +30,17 @@ import type { BenchmarkVersion, Session } from '@/src/benchmark/types';
  * Built from the latest benchmark; logging one is on the Benchmark tab.
  */
 export default function TrainingTab() {
+  const access = useAccess();
+  // Training is built from benchmarks, so it goes with the Benchmark switch.
+  if (!access.benchmark) {
+    if (access.challenge) return <Redirect href="/challenge" />;
+    return (
+      <View style={styles.center}>
+        <Text style={styles.welcome}>You’re in 👋</Text>
+        <Text style={styles.welcomeSub}>A coach will set up what you can use. It shows up here as soon as they do.</Text>
+      </View>
+    );
+  }
   return (
     <ExplainProvider>
       <Training />
@@ -162,6 +175,8 @@ function TestCard({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  welcome: { fontSize: 18, fontWeight: '700', color: B.text, marginBottom: 6 },
+  welcomeSub: { fontSize: 14, lineHeight: 20, color: B.muted, textAlign: 'center', paddingHorizontal: 32 },
   content: { padding: 16, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center', paddingBottom: 40 },
   notice: { backgroundColor: B.goldSoft, borderRadius: 12, padding: 12 },
   body: { fontSize: 16, color: B.text, lineHeight: 22 },
