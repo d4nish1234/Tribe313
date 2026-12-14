@@ -20,7 +20,9 @@ import {
   namesLine,
   overlapping,
   percent,
-  perDayByPart,
+  partOf,
+  planCalendar,
+  weekLabel,
   planTargets,
   plannedBy,
   progressOf,
@@ -107,7 +109,9 @@ describe('planTargets', () => {
 
   it('builds up: easy, a bit more, the big part, then easing off', () => {
     const t = planTargets('2027-01-04', '2027-01-31', 800, []);
-    const [a, b, c, d] = perDayByPart(t);
+    const best = [0, 0, 0, 0];
+    t.forEach((n, i) => (best[partOf(i, t.length)] = Math.max(best[partOf(i, t.length)], n)));
+    const [a, b, c, d] = best;
     expect(a).toBeLessThan(b);
     expect(b).toBeLessThan(c);
     expect(d).toBeLessThan(c);
@@ -314,5 +318,46 @@ describe('wording', () => {
     expect(bannerMode(false, null, '2027-01-10')).toBe('progress');
     expect(bannerMode(true, '2027-01-10', '2027-01-10')).toBe('justDone');
     expect(bannerMode(true, '2027-01-09', '2027-01-10')).toBe('done');
+  });
+});
+
+describe('planCalendar', () => {
+  // Mon 14 Dec – Mon 21 Dec 2026, 500 push-ups, Fri and Sun off.
+  const t = planTargets('2026-12-14', '2026-12-21', 500, [5, 0]);
+
+  it('lines days up under their weekday, Monday first', () => {
+    const weeks = planCalendar('2026-12-14', t);
+    expect(weeks).toHaveLength(2);
+    expect(weeks.every((w) => w.length === 7)).toBe(true);
+    expect(weeks[0][0]?.date).toBe('2026-12-14');
+    expect(weeks[1][0]?.date).toBe('2026-12-21');
+    expect(weeks[1].slice(1).every((d) => d === null)).toBe(true);
+  });
+
+  it('pads before a start that is not a Monday', () => {
+    const weeks = planCalendar('2026-12-17', planTargets('2026-12-17', '2026-12-23', 100, [])); // Thursday
+    expect(weeks[0].slice(0, 3)).toEqual([null, null, null]);
+    expect(weeks[0][3]?.date).toBe('2026-12-17');
+  });
+
+  it('labels the first day and the 1st of a month with the month', () => {
+    const weeks = planCalendar('2026-12-28', planTargets('2026-12-28', '2027-01-05', 100, []));
+    const days = weeks.flat().filter(Boolean);
+    expect(days[0]?.label).toBe('28 Dec');
+    expect(days[1]?.label).toBe('29');
+    expect(days.find((d) => d?.date === '2027-01-01')?.label).toBe('1 Jan');
+  });
+
+  it('marks rest days and the four parts', () => {
+    const days = planCalendar('2026-12-14', t).flat().filter(Boolean);
+    expect(days.map((d) => d?.reps)).toEqual([55, 55, 75, 75, 0, 140, 0, 100]);
+    expect(days.map((d) => d?.part)).toEqual([0, 0, 1, 1, null, 2, null, 3]);
+  });
+
+  it('reads a week to VoiceOver', () => {
+    const [first] = planCalendar('2026-12-14', t);
+    expect(weekLabel(first)).toBe(
+      'Week of 14 Dec: Monday 55, Tuesday 55, Wednesday 75, Thursday 75, Friday rest, Saturday 140, Sunday rest',
+    );
   });
 });

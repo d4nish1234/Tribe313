@@ -61,22 +61,6 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="events"
-        options={{
-          title: 'Sunday Runs',
-          href: runs ? undefined : null,
-          tabBarIcon: ({ color, size }) => <Ionicons name="walk" color={color as string} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="members"
-        options={{
-          title: 'Members',
-          href: members ? undefined : null,
-          tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} />,
-        }}
-      />
-      <Tabs.Screen
         name="benchmark"
         options={{
           title: 'Benchmark',
@@ -90,6 +74,22 @@ export default function TabsLayout() {
           title: 'Challenge',
           href: access.challenge ? undefined : null,
           tabBarIcon: ({ color, size }) => <Ionicons name="flash" color={color as string} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="events"
+        options={{
+          title: 'Sunday Runs',
+          href: runs ? undefined : null,
+          tabBarIcon: ({ color, size }) => <Ionicons name="walk" color={color as string} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="members"
+        options={{
+          title: 'Members',
+          href: members ? undefined : null,
+          tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} />,
         }}
       />
       <Tabs.Screen

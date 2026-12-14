@@ -22,6 +22,8 @@ import {
   lengthOf,
   namesLine,
   rangeLabel,
+  shortDate,
+  weekdayOf,
 } from '../../functions/src/shared/challenge';
 
 export * from '../../functions/src/shared/challenge';
@@ -283,12 +285,41 @@ export function bannerMode(allDone: boolean, finishedOn: string | null, today: s
 /** Which quarter of the challenge day index `i` (0-based) is in. */
 export const partOf = (i: number, length: number) => Math.min(3, Math.floor((i * 4) / length));
 
-/** A day's number in each quarter of the plan, for the coach's preview (the biggest day in each). */
-export function perDayByPart(targets: readonly number[]): [number, number, number, number] {
-  const best = [0, 0, 0, 0] as [number, number, number, number];
-  targets.forEach((t, i) => {
-    const k = partOf(i, targets.length);
-    best[k] = Math.max(best[k], t);
+
+/** One day in the plan calendar. */
+export interface PlanDay {
+  date: string;
+  /** "14 Dec" on the first day and on the 1st of a month, else "15". */
+  label: string;
+  reps: number;
+  /** 0 easy, 1 a bit more, 2 the big part, 3 easing off; null on a rest day. */
+  part: 0 | 1 | 2 | 3 | null;
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/**
+ * The plan as a calendar: weeks of 7 cells, Monday first, with null before the
+ * start and after the end so every week lines up under its weekday.
+ */
+export function planCalendar(start: string, targets: readonly number[]): (PlanDay | null)[][] {
+  const lead = (weekdayOf(start) + 6) % 7;
+  const cells: (PlanDay | null)[] = new Array(lead).fill(null);
+  targets.forEach((reps, i) => {
+    const date = addDays(start, i);
+    const label = i === 0 || date.endsWith('-01') ? shortDate(date) : String(Number(date.slice(8)));
+    cells.push({ date, label, reps, part: reps > 0 ? (partOf(i, targets.length) as 0 | 1 | 2 | 3) : null });
   });
-  return best;
+  while (cells.length % 7) cells.push(null);
+  const weeks: (PlanDay | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
+/** What VoiceOver reads for one week: "Week of 14 Dec: Monday 55, …, Friday rest". */
+export function weekLabel(week: readonly (PlanDay | null)[]): string {
+  const days = week.filter((d): d is PlanDay => !!d);
+  if (!days.length) return '';
+  const parts = days.map((d) => `${WEEKDAYS[weekdayOf(d.date)]} ${d.reps || 'rest'}`);
+  return `Week of ${shortDate(days[0].date)}: ${parts.join(', ')}`;
 }

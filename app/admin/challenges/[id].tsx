@@ -109,7 +109,7 @@ function Details({ challenge: c, today }: { challenge: Challenge; today: string 
       </CardBox>
       {running ? <Text style={cardStyles.muted}>It’s running, so it can’t be changed.</Text> : null}
       <SectionHeader title="The plan" />
-      <PlanPreview exercises={c.exercises} />
+      <PlanPreview start={c.start} exercises={c.exercises} />
       <SectionHeader title="Board" />
       <ChallengeBoard challenge={c} today={today} rotate={false} />
     </ScrollView>
@@ -355,7 +355,7 @@ function Form({ saved, today, all }: { saved: Challenge | null; today: string; a
       {preview.length ? (
         <>
           <SectionHeader title="The plan members get" />
-          <PlanPreview exercises={preview} />
+          <PlanPreview start={start} exercises={preview} />
         </>
       ) : null}
 
