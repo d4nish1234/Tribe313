@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
-import { ThemeProvider } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
+import { ThemeProvider } from '@react-navigation/native';
 import { PaperProvider } from 'react-native-paper';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -30,12 +30,20 @@ export default function RootLayout() {
               <Stack
                 // SDK 58 makes the iOS 26 header transparent (Liquid Glass) with
                 // content scrolling under it; our screens assume a solid header.
-                screenOptions={{ headerShown: false, headerBackButtonDisplayMode: 'minimal', headerTransparent: false }}
+                screenOptions={{
+                  headerShown: false,
+                  headerBackButtonDisplayMode: 'minimal',
+                  headerTransparent: false,
+                  // iOS: dark status bar icons on our white headers; the green
+                  // sign-in, waiting and onboarding screens use light ones
+                  // (below and in their own layouts).
+                  statusBarStyle: 'dark',
+                }}
               >
-                <Stack.Screen name="(auth)" />
-                <Stack.Screen name="(gate)" />
+                <Stack.Screen name="(auth)" options={{ statusBarStyle: 'light' }} />
+                <Stack.Screen name="(gate)" options={{ statusBarStyle: 'light' }} />
                 <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="onboarding" options={{ gestureEnabled: false, statusBarStyle: 'light' }} />
                 <Stack.Screen name="pick" dangerouslySingular options={{ headerShown: true, title: 'Choose' }} />
                 <Stack.Screen name="event/[id]" dangerouslySingular options={{ headerShown: true, title: 'Event' }} />
                 <Stack.Screen name="event/new" dangerouslySingular options={{ headerShown: true, title: 'New event', presentation: 'modal' }} />
@@ -55,6 +63,7 @@ export default function RootLayout() {
                 <Stack.Screen name="benchmark/coach/index" dangerouslySingular options={{ headerShown: true, title: 'Coach' }} />
                 <Stack.Screen name="benchmark/coach/[uid]" dangerouslySingular options={{ headerShown: true, title: 'Member' }} />
               </Stack>
+              {/* Android; on iOS the Stack's statusBarStyle decides. */}
               <StatusBar style="dark" />
             </AuthProvider>
           </ThemeProvider>

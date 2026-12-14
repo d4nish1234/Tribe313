@@ -8,7 +8,9 @@ export default {
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "tribe313",
-    userInterfaceStyle: "automatic",
+    // The app is light only (white headers, Paper light theme): keep native
+    // parts (status bar, pickers, alerts) light even in dark mode.
+    userInterfaceStyle: "light",
     updates: {
       url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID || "2ca8a19b-c0b7-4bc3-bf92-ac0e0f970331"}`,
     },
