@@ -6,12 +6,15 @@ import { planCalendar, weekLabel } from '@/src/lib/challenge';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** Shade per part: easy, a bit more, the big part, easing off. */
+/**
+ * Shade per part: easy, a bit more, the big part, easing off. Every text
+ * colour here is at least 4.5:1 on its shade (WCAG AA for small text).
+ */
 const SHADES = [
-  { bg: '#E6EFE8', fg: B.green, date: '#5E7766', label: 'Easy' },
-  { bg: '#BFD5C5', fg: B.green, date: '#4E6B58', label: 'A bit more' },
-  { bg: B.green, fg: '#FFFFFF', date: 'rgba(255,255,255,0.75)', label: 'Big days' },
-  { bg: '#7FA08A', fg: '#FFFFFF', date: 'rgba(255,255,255,0.8)', label: 'Easing off' },
+  { bg: '#E6EFE8', fg: B.green, date: '#3A5444', label: 'Easy' },
+  { bg: '#BFD5C5', fg: B.green, date: '#3A5444', label: 'A bit more' },
+  { bg: B.green, fg: '#FFFFFF', date: '#FFFFFF', label: 'Big days' },
+  { bg: '#4E7A5C', fg: '#FFFFFF', date: '#FFFFFF', label: 'Easing off' },
 ] as const;
 
 /**
@@ -76,7 +79,7 @@ export function PlanPreview({ start, exercises }: { start: string; exercises: { 
                   {day.label}
                 </Text>
                 <Text
-                  style={s ? [styles.reps, { color: s.fg }] : styles.restText}
+                  style={s ? [styles.reps, day.reps >= 1000 && styles.repsLong, { color: s.fg }] : styles.restText}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
@@ -129,6 +132,8 @@ const styles = StyleSheet.create({
   rest: { borderWidth: 1, borderStyle: 'dashed', borderColor: '#C9C9C9', backgroundColor: B.surface },
   date: { fontSize: 10, lineHeight: 12 },
   reps: { fontSize: 16, lineHeight: 19, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  // 4 digits fit a narrow day box; Android has no adjustsFontSizeToFit.
+  repsLong: { fontSize: 13 },
   restText: { fontSize: 11, lineHeight: 19, color: B.muted },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 6, paddingTop: 8, paddingHorizontal: 4 },
   key: { flexDirection: 'row', alignItems: 'center', gap: 5 },

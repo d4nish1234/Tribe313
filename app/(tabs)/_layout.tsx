@@ -26,8 +26,8 @@ export default function TabsLayout() {
   // First run on this phone: onboarding before the tabs. Render nothing while
   // the flag is read (a few ms) so Training doesn't flash and start its listeners.
   const onboarded = useOnboarded(firebaseUser?.uid);
-  // Who sees Sunday Runs and Members is set in the `config/app` doc
-  // (src/lib/appConfig.ts); Leaderboard isn't released: admins only.
+  // Who sees Sunday Runs, Members and challenges is set in the `config/app` doc
+  // (src/lib/appConfig.ts).
   // `href: null` hides a tab without removing its screen.
   const config = useAppConfig();
   const runs = canSee(config.SUNDAY_RUNS, isAdmin);
@@ -38,7 +38,9 @@ export default function TabsLayout() {
   const access = useAccess();
   const training = access.benchmark || !access.challenge;
   if (onboarded === false) return <Redirect href="/onboarding" />;
-  if (onboarded === undefined) return null;
+  // Wait the few ms for the saved config too, so a member's Challenge tab
+  // (CHALLENGES switch) doesn't flash in or out on launch.
+  if (onboarded === undefined || !config.ready) return null;
   return (
     // Today's challenge: a banner under the header of every tab but Challenge,
     // and a "New challenge" sheet the first time the app opens while it's on.
