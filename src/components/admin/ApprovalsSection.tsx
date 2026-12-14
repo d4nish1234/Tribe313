@@ -7,6 +7,9 @@ import { approveUser } from '@/src/firebase/fn';
 import { db } from '@/src/firebase/config';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { AppButton } from '@/src/components/AppButton';
+import { ApproveSheet } from '@/src/components/admin/AccessSheet';
+import type { Access } from '@/src/lib/access';
+import type { AppUser } from '@/src/types';
 
 /** People waiting to join, and the ones not approved (with Restore). Part of the Admin screen. */
 export function ApprovalsSection() {
@@ -16,10 +19,15 @@ export function ApprovalsSection() {
   const pending = members.filter((m) => m.status === 'pending' && m.emailVerified === true);
   const dismissed = members.filter((m) => m.status === 'dismissed');
 
-  async function approve(uid: string) {
-    setBusy(uid);
+  const [approving, setApproving] = useState<AppUser | null>(null);
+
+  // What they can use is saved first, so they never see a tab they shouldn't.
+  async function approve(user: AppUser, access: Access) {
+    setBusy(user.uid);
     try {
-      await approveUser({ uid });
+      await updateDoc(doc(db, 'users', user.uid), { access });
+      await approveUser({ uid: user.uid });
+      setApproving(null);
     } catch (e: any) {
       Alert.alert('Something went wrong', String(e?.message ?? e));
     } finally {
@@ -81,7 +89,7 @@ export function ApprovalsSection() {
                     </AppButton>
                     <AppButton
                       style={styles.action}
-                      onPress={() => approve(item.uid)}
+                      onPress={() => setApproving(item)}
                       loading={busy === item.uid}
                     >
                       Approve
@@ -115,6 +123,7 @@ export function ApprovalsSection() {
           </CardBox>
         </>
       )}
+      <ApproveSheet user={approving} onClose={() => setApproving(null)} onApprove={approve} />
     </>
   );
 }

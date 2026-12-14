@@ -18,3 +18,5 @@ export { onRideAccept } from './rides/onRideAccept';
 export { onRsvpWrite } from './badges/onRsvpWrite';
 export { geocodeAddress } from './maps/geocode';
 export { getDirections } from './maps/directions';
+export { readWorkout } from './workouts/readWorkout';
+export { challengeStart, challengeReminder } from './challenges/schedule';

@@ -47,14 +47,16 @@ async function futureEvents(seriesId: string, now: number) {
   return snap.docs.filter((d) => (d.data().startsAt as Timestamp).toMillis() > now);
 }
 
-/** Delete an event unless people have RSVPed or asked for rides; returns whether it went. */
+/** Delete an event unless people have RSVPed or asked for rides, or a coach added a workout; returns whether it went. */
 async function removeIfUnused(id: string): Promise<boolean> {
   const ref = db.doc(`events/${id}`);
-  const [rsvps, rides] = await Promise.all([
+  const [rsvps, rides, snap] = await Promise.all([
     ref.collection('rsvps').limit(1).get(),
     ref.collection('rides').limit(1).get(),
+    ref.get(),
   ]);
-  if (!rsvps.empty || !rides.empty) return false;
+  // A coach's workout counts as use too: don't throw away their list.
+  if (!rsvps.empty || !rides.empty || snap.get('workout')) return false;
   await ref.delete();
   return true;
 }

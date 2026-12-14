@@ -1,3 +1,4 @@
+import type { Workout } from './lib/workout';
 import type { Timestamp } from 'firebase/firestore';
 
 export type UserStatus = 'pending' | 'approved' | 'evicted' | 'dismissed';
@@ -17,6 +18,8 @@ export type AppUser = {
   status: UserStatus;
   isAdmin: boolean;
   isSeedAdmin?: boolean;
+  /** What a coach has turned on for this member (src/lib/access.ts); a missing switch counts as on. */
+  access?: { benchmark?: boolean; challenge?: boolean };
   expoPushToken?: string;
   notificationsEnabled: boolean;
   badges: string[];
@@ -41,6 +44,8 @@ export type EventDoc = {
   seriesDate?: string;
   /** e.g. "Every Saturday". */
   seriesLabel?: string;
+  /** The exercise list a coach added (src/lib/workout.ts). Missing = none, and members see nothing. */
+  workout?: Workout & { updatedAt?: Timestamp; updatedBy?: string };
 };
 
 /** A recurring event. The Cloud Functions keep its next 5 weeks as real events. */

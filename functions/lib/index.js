@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getDirections = exports.geocodeAddress = exports.onRsvpWrite = exports.onRideAccept = exports.onRideRequest = exports.remindTomorrow = exports.extendSeries = exports.onSeriesWrite = exports.onEventCreate = exports.selfDeleteAccount = exports.reinstateUser = exports.deactivateUser = exports.onUserStatusChange = exports.onUserPending = exports.approveUser = exports.demoteAdmin = exports.promoteAdmin = exports.onUserCreate = void 0;
+exports.challengeReminder = exports.challengeStart = exports.readWorkout = exports.getDirections = exports.geocodeAddress = exports.onRsvpWrite = exports.onRideAccept = exports.onRideRequest = exports.remindTomorrow = exports.extendSeries = exports.onSeriesWrite = exports.onEventCreate = exports.selfDeleteAccount = exports.reinstateUser = exports.deactivateUser = exports.onUserStatusChange = exports.onUserPending = exports.approveUser = exports.demoteAdmin = exports.promoteAdmin = exports.onUserCreate = void 0;
 const v2_1 = require("firebase-functions/v2");
 (0, v2_1.setGlobalOptions)({ region: 'us-central1', maxInstances: 10 });
 var onUserCreate_1 = require("./auth/onUserCreate");
@@ -37,4 +37,9 @@ var geocode_1 = require("./maps/geocode");
 Object.defineProperty(exports, "geocodeAddress", { enumerable: true, get: function () { return geocode_1.geocodeAddress; } });
 var directions_1 = require("./maps/directions");
 Object.defineProperty(exports, "getDirections", { enumerable: true, get: function () { return directions_1.getDirections; } });
+var readWorkout_1 = require("./workouts/readWorkout");
+Object.defineProperty(exports, "readWorkout", { enumerable: true, get: function () { return readWorkout_1.readWorkout; } });
+var schedule_1 = require("./challenges/schedule");
+Object.defineProperty(exports, "challengeStart", { enumerable: true, get: function () { return schedule_1.challengeStart; } });
+Object.defineProperty(exports, "challengeReminder", { enumerable: true, get: function () { return schedule_1.challengeReminder; } });
 //# sourceMappingURL=index.js.map

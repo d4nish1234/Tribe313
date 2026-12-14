@@ -8,12 +8,17 @@ describe('parseConfig', () => {
   });
 
   it('defaults every feature to coaches only', () => {
-    expect(DEFAULT_CONFIG).toEqual({ SUNDAY_RUNS: 'coaches', MEMBERS: 'coaches' });
+    expect(DEFAULT_CONFIG).toEqual({ SUNDAY_RUNS: 'coaches', MEMBERS: 'coaches', CHALLENGES: 'coaches' });
   });
 
   it('takes allowed remote values, field by field', () => {
-    expect(parseConfig({ SUNDAY_RUNS: 'everyone' })).toEqual({ SUNDAY_RUNS: 'everyone', MEMBERS: 'coaches' });
-    expect(parseConfig({ MEMBERS: 'everyone' })).toEqual({ SUNDAY_RUNS: 'coaches', MEMBERS: 'everyone' });
+    expect(parseConfig({ SUNDAY_RUNS: 'everyone' })).toEqual({ ...DEFAULT_CONFIG, SUNDAY_RUNS: 'everyone' });
+    expect(parseConfig({ MEMBERS: 'everyone' })).toEqual({ ...DEFAULT_CONFIG, MEMBERS: 'everyone' });
+  });
+
+  it('reads the challenges switch', () => {
+    expect(parseConfig({ CHALLENGES: 'everyone' }).CHALLENGES).toBe('everyone');
+    expect(parseConfig({ CHALLENGES: 'all' }).CHALLENGES).toBe('coaches');
   });
 
   it('ignores values that are not allowed and unknown or wrongly cased fields', () => {

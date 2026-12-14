@@ -11,8 +11,8 @@ import { palette } from '@/src/theme';
 
 /**
  * The ☰ menu on the right of every tab's header. It drops a full-width panel
- * down from under the header. Settings is there for everyone; Admin and Coach
- * only for admins. A red bubble on ☰ and on Admin counts pending approvals.
+ * down from under the header. Settings is there for everyone; Admin, Coach
+ * and Challenges only for admins. A red bubble on ☰ and on Admin counts pending approvals.
  */
 export function HeaderMenu() {
   const { isAdmin } = useAuth();
@@ -90,6 +90,12 @@ export function HeaderMenu() {
                     title="Coach"
                     subtitle="Members' benchmarks and extras"
                     onPress={() => go('/benchmark/coach')}
+                  />
+                  <CardRow
+                    left={<Icon source="trophy-outline" size={22} color={palette.text} />}
+                    title="Challenges"
+                    subtitle="Set up challenges"
+                    onPress={() => go('/admin/challenges')}
                   />
                 </>
               ) : null}

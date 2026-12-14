@@ -4,7 +4,7 @@ export default {
   expo: {
     name: IS_DEV ? "313 Tribe (Dev)" : "313 Tribe",
     slug: "tribe313",
-    version: "1.2.4",
+    version: "1.2.5",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "tribe313",
@@ -80,6 +80,15 @@ export default {
       "./plugins/withOptionalPortrait",
       // The timer only plays beeps: no microphone permission on either platform.
       ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
+      // Coaches photograph a workout for the AI to read. No video, so no microphone.
+      [
+        "expo-image-picker",
+        {
+          cameraPermission: "313 Tribe uses the camera so coaches can photograph a workout to add to an event.",
+          photosPermission: "313 Tribe lets coaches choose photos of a workout to add to an event.",
+          microphonePermission: false,
+        },
+      ],
     ],
     extra: {
       eas: {

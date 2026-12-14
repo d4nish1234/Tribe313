@@ -22,6 +22,9 @@ async function purgeUserData(uid) {
     await admin_1.db.recursiveDelete(admin_1.db.doc(`benchmarkProfiles/${uid}`));
     // Their row on the leaderboard.
     await admin_1.db.doc(`leaderboard/${uid}`).delete();
+    // Their reps in every challenge (about one a month, so a short loop).
+    const challenges = await admin_1.db.collection('challenges').select().get();
+    await Promise.all(challenges.docs.map((c) => c.ref.collection('entries').doc(uid).delete()));
     // Per-event queries rather than collection-group ones: those need a
     // collection-group index on requesterUid/driverUid, which we don't have.
     const events = await admin_1.db.collection('events').select().get();

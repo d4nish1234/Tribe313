@@ -1,8 +1,9 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from './config';
+import type { LibraryEntry, ReadWorkout } from '../lib/workout';
 
-export const call = <Req = unknown, Res = unknown>(name: string) =>
-  httpsCallable<Req, Res>(functions, name);
+export const call = <Req = unknown, Res = unknown>(name: string, timeoutMs?: number) =>
+  httpsCallable<Req, Res>(functions, name, timeoutMs ? { timeout: timeoutMs } : undefined);
 
 export const approveUser = call<{ uid: string }, { ok: true }>('approveUser');
 export const promoteAdmin = call<{ uid: string }, { ok: true }>('promoteAdmin');
@@ -23,3 +24,7 @@ export const getDirections = call<
   },
   { polyline: string; durationSec: number; distanceMeters: number; order?: number[] }
 >('getDirections');
+export const readWorkout = call<
+  { text?: string; files?: { mimeType: string; data: string }[]; library: LibraryEntry[] },
+  ReadWorkout
+>('readWorkout', 120_000); // Reading photos can take a while; the function allows 120 s.

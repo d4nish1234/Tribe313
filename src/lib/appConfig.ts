@@ -19,17 +19,22 @@ export type AppConfig = {
   SUNDAY_RUNS: Audience;
   /** Who sees the Members tab. */
   MEMBERS: Audience;
+  /** Who gets challenges at all (tab, banner, push, Challenge board). Each
+   *  member's own Challenge switch still applies once this is "everyone". */
+  CHALLENGES: Audience;
 };
 
 export const DEFAULT_CONFIG: AppConfig = {
   SUNDAY_RUNS: 'coaches',
   MEMBERS: 'coaches',
+  CHALLENGES: 'coaches',
 };
 
 /** The values each field may take. */
 const ALLOWED: { [K in keyof AppConfig]: readonly AppConfig[K][] } = {
   SUNDAY_RUNS: AUDIENCES,
   MEMBERS: AUDIENCES,
+  CHALLENGES: AUDIENCES,
 };
 
 export const CONFIG_DOC = ['config', 'app'] as const;

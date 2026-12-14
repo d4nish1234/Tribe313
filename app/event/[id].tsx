@@ -1,6 +1,7 @@
 import { EventMap } from "@/src/components/EventMap";
 import { RideCard } from "@/src/components/RideCard";
 import { RsvpPicker } from "@/src/components/RsvpPicker";
+import { RunWorkout } from "@/src/components/workout/RunWorkout";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { db } from "@/src/firebase/config";
 import { geocodeAddress } from "@/src/firebase/fn";
@@ -414,6 +415,8 @@ export default function EventDetail() {
           viewerUid={firebaseUser.uid}
         />
       ) : null}
+
+      <RunWorkout event={event} isAdmin={isAdmin} passed={passed} />
 
       <Divider />
 

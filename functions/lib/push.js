@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendPushes = sendPushes;
 exports.targetsForAllApproved = targetsForAllApproved;
+exports.targetsForChallenge = targetsForChallenge;
 exports.targetsForAdmins = targetsForAdmins;
 exports.targetForUser = targetForUser;
 const expo_server_sdk_1 = require("expo-server-sdk");
@@ -48,6 +49,27 @@ async function targetsForAllApproved(excludeUid) {
     for (const d of snap.docs) {
         const data = d.data();
         if (d.id === excludeUid)
+            continue;
+        if (data.expoPushToken)
+            out.push({ token: data.expoPushToken, uid: d.id });
+    }
+    return out;
+}
+/** Approved members with notifications on and the Challenge switch on (coaches always). */
+async function targetsForChallenge() {
+    // Until `CHALLENGES` in config/app is "everyone" (src/lib/appConfig.ts),
+    // challenges are coaches-only, so only coaches get the push.
+    const config = await admin_1.db.doc('config/app').get();
+    const released = config.get('CHALLENGES') === 'everyone';
+    const snap = await admin_1.db
+        .collection('users')
+        .where('status', '==', 'approved')
+        .where('notificationsEnabled', '==', true)
+        .get();
+    const out = [];
+    for (const d of snap.docs) {
+        const data = d.data();
+        if (!data.isAdmin && (!released || data.access?.challenge === false))
             continue;
         if (data.expoPushToken)
             out.push({ token: data.expoPushToken, uid: d.id });
