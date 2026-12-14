@@ -19,6 +19,12 @@ Expo SDK 54 · expo-router 6 (typed routes) · React Native 0.81 · react-native
 - There's no Prettier config. Don't run `prettier` with its defaults, because it switches the code to double quotes and 80 columns. If you must format, use `npx prettier --single-quote --print-width 110 --trailing-comma all`.
 
 ## Native modules, versions and shipping
+- **Version numbers are major.minor.patch** (from 1.2.5 on; agreed Dec 2026). Pick the part by what changed since the last store version:
+  - **Major** (2.0.0): a big redesign, or a change that needs everyone on the new build (old builds would break against new data or rules).
+  - **Minor** (1.3.0): new features people can see (a new tab, screen or kind of data, like challenges). Patch goes back to 0.
+  - **Patch** (1.3.1): fixes and small tweaks only, nothing new to learn.
+  - A store build with several kinds of change takes the biggest one. JS-only changes ship by OTA without a version change; the version only moves for a new store build, and then it must move (see below).
+  - Ask the user before bumping, and say which part and why.
 - `runtimeVersion` uses the `appVersion` policy (`app.config.js`). **Adding or upgrading a package with native code means bumping `version` in `app.config.js`.** Without the bump, `eas update` sends the new JS to old binaries and the app crashes with "Cannot find native module …".
   - JS-only changes can ship by OTA: `eas update --channel production --environment production --message "…"`. **Always pass `--environment production`.** The Firebase keys (`FIREBASE_*`) are EAS environment variables, and without the flag the update's `extra.firebase` is empty. The app then throws on launch in `src/firebase/config.ts`, and expo-updates silently rolls back to the built-in JS, so the update looks like it never arrived.
   - An OTA reaches only store builds whose `version` matches its runtime. Check the store version before blaming the update.
