@@ -18,6 +18,7 @@ import {
   isOnTrack,
   lengthOf,
   namesLine,
+  notStarted,
   overlapping,
   percent,
   partOf,
@@ -253,6 +254,27 @@ describe('progress and the board', () => {
       [1, 'Zaid', 50],
       [5, 'Omar', 5],
     ]);
+  });
+
+  it('lists who has no reps yet by name, without places', () => {
+    const people = [
+      { uid: 'Zaid', name: 'Zaid' },
+      { uid: 'Ali', name: 'Ali' },
+      { uid: 'Hamza', name: 'Hamza' },
+      { uid: 'Bilal', name: 'Bilal' },
+    ];
+    const entries = [entry('Hamza', { '0': { d: 5 } }), entry('Bilal', { '0': { d: 0 } })];
+    expect(notStarted(c, entries, people, '2027-01-10').map((p) => p.name)).toEqual(['Ali', 'Bilal', 'Zaid']);
+  });
+
+  it('lists nobody before the start, and not people who joined after the end', () => {
+    const people = [
+      { uid: 'A', name: 'A', joined: '2027-01-20' },
+      { uid: 'B', name: 'B', joined: '2027-02-02' },
+      { uid: 'C', name: 'C', joined: null },
+    ];
+    expect(notStarted(c, [], people, '2027-01-01')).toEqual([]);
+    expect(notStarted(c, [], people, '2027-02-10').map((p) => p.uid)).toEqual(['A', 'C']);
   });
 
   it('adds everyone up per exercise', () => {

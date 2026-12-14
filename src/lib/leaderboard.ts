@@ -20,7 +20,7 @@ export interface LeaderboardEntry {
   gained: number;
   testsDone: number;
   latestDate: string;
-  /** Turned off in Settings. */
+  /** Left off the boards (set by a Settings switch that's since been removed). */
   hidden?: boolean;
 }
 

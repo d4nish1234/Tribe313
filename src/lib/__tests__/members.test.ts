@@ -1,4 +1,4 @@
-import { groupMembers, isDemoAccount, matchesQuery } from '../members';
+import { groupMembers, isDemoAccount, matchesQuery, rowsForReal, withoutDemo } from '../members';
 import type { AppUser } from '../../types';
 
 const ts = (ms: number) => ({ toMillis: () => ms }) as any;
@@ -131,5 +131,20 @@ describe('groupMembers demo accounts', () => {
   it('filters demo accounts by the search', () => {
     expect(full(groupMembers(roster, { isAdmin: true, query: 'gone' }).demo)).toEqual(['Demo Gone']);
     expect(full(groupMembers(roster, { isAdmin: true, query: '+one' }).demo)).toEqual(['Demo Member']);
+  });
+});
+
+describe('leaving out demo accounts', () => {
+  const real = user('Hamza', 'Ahmed');
+  const demo = user('Test', 'Demo', { email: 'danishsumroo+test@gmail.com' });
+
+  it('withoutDemo keeps everyone else, in order', () => {
+    const other = user('Ali', 'Khan');
+    expect(withoutDemo([real, demo, other])).toEqual([real, other]);
+  });
+
+  it('rowsForReal drops rows for demo accounts and for anyone not in the list', () => {
+    const rows = [{ uid: real.uid }, { uid: demo.uid }, { uid: 'removed-member' }];
+    expect(rowsForReal(rows, [real, demo])).toEqual([{ uid: real.uid }]);
   });
 });

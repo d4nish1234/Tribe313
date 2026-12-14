@@ -23,6 +23,27 @@ export function isDemoAccount(u: Pick<AppUser, 'email'>): boolean {
   return !!email && DEMO_EMAILS.some((re) => re.test(email));
 }
 
+/**
+ * Everyone except demo accounts. Use it for anything people see (boards,
+ * counts, lists), so demo accounts are left out the same way everywhere.
+ */
+export function withoutDemo<T extends Pick<AppUser, 'email'>>(users: readonly T[]): T[] {
+  return users.filter((u) => !isDemoAccount(u));
+}
+
+/**
+ * Rows keyed by uid (leaderboard docs, challenge entries) that belong to one of
+ * `users` who isn't a demo account. A row for a demo account, or for someone
+ * not in `users` (removed, not approved), is dropped.
+ */
+export function rowsForReal<T extends { uid: string }>(
+  rows: readonly T[],
+  users: readonly Pick<AppUser, 'uid' | 'email'>[],
+): T[] {
+  const real = new Set(withoutDemo(users).map((u) => u.uid));
+  return rows.filter((r) => real.has(r.uid));
+}
+
 const fullName = (u: AppUser) => `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim();
 
 /**
@@ -49,7 +70,7 @@ export function groupMembers(
   { query = '', sort = 'name', isAdmin = false }: { query?: string; sort?: MemberSort; isAdmin?: boolean },
 ): MemberGroups {
   const matching = all.filter((u) => matchesQuery(u, query, isAdmin));
-  const shown = matching.filter((u) => !isDemoAccount(u));
+  const shown = withoutDemo(matching);
   const active = shown.filter((u) => u.status === 'approved');
   const effectiveSort: MemberSort = isAdmin ? sort : 'name';
   const members = active.filter((u) => !u.isAdmin);

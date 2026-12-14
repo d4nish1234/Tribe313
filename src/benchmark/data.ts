@@ -56,16 +56,6 @@ export async function sessionsFromServer(uid: string): Promise<Session[]> {
 
 const STAT_FIELDS = ['name', 'score', 'maxScore', 'gained', 'testsDone', 'latestDate'] as const;
 
-/**
- * Settings: show or hide the member on the leaderboard. Hiding also removes
- * their name and numbers, so other members can't read them at all; showing
- * again lets useLeaderboardSync write them back.
- */
-export async function setLeaderboardHidden(uid: string, hidden: boolean): Promise<void> {
-  const cleared = hidden ? Object.fromEntries(STAT_FIELDS.map((f) => [f, deleteField()])) : {};
-  await setDoc(leaderboardRef(uid), { ...cleared, hidden, updatedAt: serverTimestamp() }, { merge: true });
-}
-
 function sessionPayload(s: SessionInput) {
   // Firestore rejects `undefined`; normalise every result to number | null.
   const results: Record<string, number | null> = {};

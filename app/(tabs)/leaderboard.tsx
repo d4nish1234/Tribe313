@@ -8,7 +8,8 @@ import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/component
 import { shortDate } from '@/src/benchmark/components/Charts';
 import { B, TAP } from '@/src/benchmark/theme';
 import { refreshMyRow, refreshWholeBoard } from '@/src/benchmark/boardRefresh';
-import { isDemoAccount } from '@/src/lib/members';
+import { isDemoAccount, rowsForReal } from '@/src/lib/members';
+import { useRealMembers } from '@/src/hooks/useMembers';
 import { boardName, mostImproved, topScore, withMe, type LeaderboardEntry, type Ranked } from '@/src/lib/leaderboard';
 import { useChallengeNow } from '@/src/challenge/context';
 import { ChallengeBoard } from '@/src/challenge/components/ChallengeBoard';
@@ -72,7 +73,11 @@ function MemberBoard() {
 function Leaderboard() {
   const { firebaseUser, appUser, isApproved } = useAuth();
   const explain = useExplain();
-  const { loading, entries } = useLeaderboard();
+  const saved = useLeaderboard();
+  const people = useRealMembers();
+  const loading = saved.loading || people.loading;
+  // Only real, approved members, even if a stray row for a demo or removed account is still saved.
+  const entries = useMemo(() => rowsForReal(saved.entries, people.members), [saved.entries, people.members]);
   const [chosen, setBoard] = useState<Board>('improved');
   // "Challenge" is there while a challenge is on.
   const now = useChallengeNow();

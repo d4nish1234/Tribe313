@@ -253,6 +253,31 @@ export function rankChallenge(c: Challenge, entries: readonly ChallengeEntry[], 
   });
 }
 
+/** Someone who could be on a challenge board: board name and, if known, the Toronto date they joined. */
+export interface BoardPerson {
+  uid: string;
+  name: string;
+  joined?: string | null;
+}
+
+/**
+ * Who hasn't logged a rep yet, by name, so everyone is on the board without
+ * a place (otherwise all of them tie at 0% and share the gold). Nobody before
+ * the challenge starts, and nobody who joined after it ended.
+ */
+export function notStarted(
+  c: Challenge,
+  entries: readonly ChallengeEntry[],
+  people: readonly BoardPerson[],
+  today: string,
+): BoardPerson[] {
+  if (whenIs(c, today) === 'future') return [];
+  const logged = new Set(entries.filter((e) => totalsOf(c, e).some((n) => n > 0)).map((e) => e.uid));
+  return people
+    .filter((p) => !logged.has(p.uid) && !(p.joined && p.joined > c.end))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** Everyone's reps together, per exercise. */
 export function togetherTotals(c: Challenge, entries: readonly ChallengeEntry[]): number[] {
   return c.exercises.map((_, i) => entries.reduce((a, e) => a + totalOf(daysFor(e, i)), 0));

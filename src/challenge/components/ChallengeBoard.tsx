@@ -2,13 +2,22 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import { useAuth } from '@/src/contexts/AuthContext';
-import { useMembers } from '@/src/hooks/useMembers';
+import { useRealMembers } from '@/src/hooks/useMembers';
 import { useLeaderboard } from '@/src/benchmark/hooks';
 import { B } from '@/src/benchmark/theme';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
-import { isDemoAccount } from '@/src/lib/members';
 import { accessOf } from '@/src/lib/access';
-import { challengeTitle, rankChallenge, togetherTotals, totalsOf, whenIs, type Challenge } from '@/src/lib/challenge';
+import { boardName } from '@/src/lib/leaderboard';
+import { dateIn } from '@/src/lib/recurrence';
+import {
+  challengeTitle,
+  notStarted,
+  rankChallenge,
+  togetherTotals,
+  totalsOf,
+  whenIs,
+  type Challenge,
+} from '@/src/lib/challenge';
 import { useEntries } from '../hooks';
 import { TogetherCard } from './TogetherCard';
 
@@ -19,26 +28,33 @@ const MEDALS = ['🥇', '🥈', '🥉'];
  * a time), then everyone by how much of the whole challenge they've done. The
  * same per cent shares a place; whoever got there first is listed first. "On
  * track" means the whole plan up to today on every exercise (after the end:
- * all of it). Only approved members with the Challenge switch on who aren't
- * demo accounts, and nobody who turned the leaderboard off in Settings.
+ * all of it). Everyone who hasn't logged a rep yet is listed under it by name,
+ * without a place. Only approved members with the Challenge switch on who aren't
+ * demo accounts, and nobody whose leaderboard row is `hidden`.
  */
 export function ChallengeBoard({ challenge: c, today, rotate }: { challenge: Challenge; today: string; rotate: boolean }) {
   const { firebaseUser } = useAuth();
   const uid = firebaseUser?.uid;
   const { loading, entries } = useEntries(c.id);
-  const members = useMembers();
+  const members = useRealMembers();
   const board = useLeaderboard();
   const when = whenIs(c, today);
 
-  const shown = useMemo(() => {
-    const allowed = new Set(
-      members.members.filter((m) => !isDemoAccount(m) && accessOf(m).challenge).map((m) => m.uid),
-    );
+  const { shown, waiting } = useMemo(() => {
     const hidden = new Set(board.entries.filter((e) => e.hidden).map((e) => e.uid));
-    return entries.filter(
-      (e) => allowed.has(e.uid) && !hidden.has(e.uid) && totalsOf(c, e).some((n) => n > 0),
-    );
-  }, [c, entries, members.members, board.entries]);
+    const people = members.members
+      .filter((m) => accessOf(m).challenge && !hidden.has(m.uid))
+      .map((m) => ({
+        uid: m.uid,
+        name: boardName(m.firstName ?? '', m.lastName ?? ''),
+        joined: m.createdAt?.toMillis ? dateIn(m.createdAt.toMillis()) : null,
+      }));
+    const allowed = new Set(people.map((p) => p.uid));
+    return {
+      shown: entries.filter((e) => allowed.has(e.uid) && totalsOf(c, e).some((n) => n > 0)),
+      waiting: notStarted(c, entries, people, today),
+    };
+  }, [c, entries, members.members, board.entries, today]);
   const ranked = useMemo(() => rankChallenge(c, shown, today), [c, shown, today]);
 
   if (loading || members.loading || board.loading) {
@@ -63,13 +79,14 @@ export function ChallengeBoard({ challenge: c, today, rotate }: { challenge: Cha
 
       {ranked.length === 0 ? (
         <Text style={styles.empty}>{when === 'future' ? 'It hasn’t started yet.' : 'Nobody has logged any reps yet.'}</Text>
-      ) : (
+      ) : null}
+      {ranked.length > 0 ? (
         <>
           <SectionHeader
             title="Of the whole challenge"
             right={
               <Text style={cardStyles.muted}>
-                {keepingUp} of {ranked.length} {past ? 'finished' : 'on track'}
+                {keepingUp} of {ranked.length + waiting.length} {past ? 'finished' : 'on track'}
               </Text>
             }
           />
@@ -101,7 +118,26 @@ export function ChallengeBoard({ challenge: c, today, rotate }: { challenge: Cha
             How much of the whole challenge is done. Same number, same place: whoever got there first is listed first.
           </Text>
         </>
-      )}
+      ) : null}
+      {waiting.length > 0 ? (
+        <>
+          <SectionHeader
+            title={past ? 'Didn’t log any reps' : 'Not started yet'}
+            right={<Text style={cardStyles.muted}>{waiting.length}</Text>}
+          />
+          <CardBox>
+            {waiting.map((p, i) => (
+              <CardRow
+                key={p.uid}
+                first={i === 0}
+                accessibilityRole="text"
+                title={p.uid === uid ? `${p.name} (you)` : p.name}
+                right={<Text style={styles.zero}>0%</Text>}
+              />
+            ))}
+          </CardBox>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -121,5 +157,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
   },
+  zero: { fontSize: 17, color: B.muted, fontVariant: ['tabular-nums'], minWidth: 48, textAlign: 'right' },
   total: { fontSize: 17, fontWeight: '700', color: B.text, fontVariant: ['tabular-nums'], minWidth: 48, textAlign: 'right' },
 });

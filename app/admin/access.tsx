@@ -7,7 +7,7 @@ import { useAuth } from '@/src/contexts/AuthContext';
 import { useMembers } from '@/src/hooks/useMembers';
 import { CardBox, cardStyles } from '@/src/components/Cards';
 import { B, TAP } from '@/src/benchmark/theme';
-import { isDemoAccount } from '@/src/lib/members';
+import { withoutDemo } from '@/src/lib/members';
 import { matchesWords } from '@/src/lib/search';
 import { accessOf, type AccessKey } from '@/src/lib/access';
 import { setAccess } from '@/src/firebase/access';
@@ -35,8 +35,8 @@ export default function MemberAccessScreen() {
 
   const people = useMemo(
     () =>
-      members
-        .filter((m) => !m.isAdmin && !isDemoAccount(m))
+      withoutDemo(members)
+        .filter((m) => !m.isAdmin)
         .sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`)),
     [members],
   );

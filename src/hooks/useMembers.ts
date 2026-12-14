@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { collection, query, where } from 'firebase/firestore';
 import { listenQuery } from '../lib/live';
 import { db } from '../firebase/config';
+import { withoutDemo } from '../lib/members';
 import type { AppUser } from '../types';
 
 export function useMembers(includeEvicted = false) {
@@ -19,4 +20,11 @@ export function useMembers(includeEvicted = false) {
   }, [includeEvicted]);
 
   return { loading: members === null, members: members ?? [] };
+}
+
+/** Approved members without the demo accounts: who boards and lists should show. */
+export function useRealMembers() {
+  const { loading, members } = useMembers();
+  const real = useMemo(() => withoutDemo(members), [members]);
+  return { loading, members: real };
 }

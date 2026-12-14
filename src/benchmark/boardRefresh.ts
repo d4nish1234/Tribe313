@@ -9,7 +9,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { boardFixes, boardName, type LeaderboardEntry } from '../lib/leaderboard';
-import { isDemoAccount } from '../lib/members';
+import { withoutDemo } from '../lib/members';
 import type { AppUser } from '../types';
 import type { Session } from './types';
 import { leaderboardStats } from './engine/leaderboard';
@@ -59,10 +59,9 @@ export async function refreshWholeBoard(): Promise<number> {
     const uid = d.ref.parent.parent?.id;
     if (uid) (byUid[uid] ??= []).push(d.data() as Session);
   });
-  const members = users.docs
-    .map((d) => ({ uid: d.id, ...(d.data() as Omit<AppUser, 'uid'>) }) as AppUser)
-    .filter((u) => !isDemoAccount(u))
-    .map((u) => ({
+  const members = withoutDemo(
+    users.docs.map((d) => ({ uid: d.id, ...(d.data() as Omit<AppUser, 'uid'>) }) as AppUser),
+  ).map((u) => ({
       uid: u.uid,
       name: boardName(u.firstName ?? '', u.lastName ?? ''),
       stats: leaderboardStats(byUid[u.uid] ?? []),
