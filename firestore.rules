@@ -175,18 +175,22 @@ service cloud.firestore {
     // `challenges/{id}`: set up by coaches (src/lib/challenge.ts), 7 to 62
     // days, 1 to 6 exercises. A challenge can be created to start today or
     // later, and changed or deleted only before it starts. Dates are Toronto
-    // calendar dates; the rules compare them as UTC days, so near midnight
-    // they can turn a few hours early. Overlaps are checked by the app (rules
-    // can't query).
+    // calendar dates: `torontoStart` is a date's Toronto midnight, taken as
+    // 05:00 UTC (EST). In summer (EDT) that's an hour late, so a challenge
+    // locks at 1 am on its first day instead of midnight. Overlaps are
+    // checked by the app (rules can't query).
     function dayStart(date) {
       return timestamp.date(int(date.split('-')[0]), int(date.split('-')[1]), int(date.split('-')[2]));
     }
     function isDay(s) {
       return s is string && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
     }
-    // Started: its first UTC day has begun.
+    function torontoStart(date) {
+      return dayStart(date) + duration.value(5, 'h');
+    }
+    // Started: its first Toronto day has begun.
     function started(start) {
-      return request.time >= dayStart(start);
+      return request.time >= torontoStart(start);
     }
 
     function validExercise(x, days) {
@@ -209,7 +213,7 @@ service cloud.firestore {
         && d.name is string && d.name.size() <= 40
         && ms >= 6 * 86400000 && ms <= 61 * 86400000
         // Starts today (UTC) or later.
-        && request.time < dayStart(d.start) + duration.value(1, 'd')
+        && request.time < torontoStart(d.start) + duration.value(1, 'd')
         && d.restDays is list && d.restDays.size() <= 6 && d.restDays.hasOnly([0, 1, 2, 3, 4, 5, 6])
         && ex is list && ex.size() >= 1 && ex.size() <= 6
         && validExercise(ex[0], days)

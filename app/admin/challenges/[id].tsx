@@ -220,7 +220,7 @@ function Form({ saved, today, all }: { saved: Challenge | null; today: string; a
         );
         router.back();
       } catch (e: any) {
-        setError(`Couldn’t save: ${e?.message ?? e}. Try again.`);
+        setError(`Couldn’t save: ${String(e?.message ?? e).replace(/\.$/, '')}. Try again.`);
         setBusy(false);
       }
     };
@@ -247,7 +247,7 @@ function Form({ saved, today, all }: { saved: Challenge | null; today: string; a
             await deleteChallenge(saved.id);
             router.back();
           } catch (e: any) {
-            setError(`Couldn’t delete: ${e?.message ?? e}. Try again.`);
+            setError(`Couldn’t delete: ${String(e?.message ?? e).replace(/\.$/, '')}. Try again.`);
             setBusy(false);
           }
         },
