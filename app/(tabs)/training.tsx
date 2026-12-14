@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import { Redirect } from 'expo-router';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { useTrainingOnboarded } from '@/src/hooks/useTrainingOnboarded';
 import { useAccess } from '@/src/hooks/useAccess';
 import { getVersion, latestVersion } from '@/src/benchmark/registry';
 import { useAssignments, useBenchmarkProfile, useBenchmarkSessions } from '@/src/benchmark/hooks';
@@ -41,6 +42,20 @@ export default function TrainingTab() {
       </View>
     );
   }
+  return <TrainingFirstRun />;
+}
+
+/**
+ * Training onboarding (height, workout days) the first time a member with
+ * Training opens it on this phone. Members without Benchmark never see it.
+ * Nothing renders while the flag is read (a few ms), so Training doesn't
+ * flash or start its listeners first.
+ */
+function TrainingFirstRun() {
+  const { firebaseUser } = useAuth();
+  const onboarded = useTrainingOnboarded(firebaseUser?.uid);
+  if (onboarded === false) return <Redirect href="/training-onboarding" />;
+  if (onboarded === undefined) return null;
   return (
     <ExplainProvider>
       <Training />

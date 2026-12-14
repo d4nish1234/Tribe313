@@ -35,7 +35,7 @@ export default function RootLayout() {
                   headerBackButtonDisplayMode: 'minimal',
                   headerTransparent: false,
                   // iOS: dark status bar icons on our white headers; the green
-                  // sign-in, waiting and onboarding screens use light ones
+                  // sign-in, waiting and training onboarding screens use light ones
                   // (below and in their own layouts).
                   statusBarStyle: 'dark',
                 }}
@@ -43,7 +43,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(auth)" options={{ statusBarStyle: 'light' }} />
                 <Stack.Screen name="(gate)" options={{ statusBarStyle: 'light' }} />
                 <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="onboarding" options={{ gestureEnabled: false, statusBarStyle: 'light' }} />
+                <Stack.Screen name="training-onboarding" options={{ gestureEnabled: false, statusBarStyle: 'light' }} />
                 <Stack.Screen name="pick" dangerouslySingular options={{ headerShown: true, title: 'Choose' }} />
                 <Stack.Screen name="event/[id]" dangerouslySingular options={{ headerShown: true, title: 'Event' }} />
                 <Stack.Screen name="event/new" dangerouslySingular options={{ headerShown: true, title: 'New event', presentation: 'modal' }} />

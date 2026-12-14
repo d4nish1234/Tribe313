@@ -1,11 +1,10 @@
 import { View } from 'react-native';
-import { Redirect, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthGate } from '@/src/hooks/useAuthGate';
 import { usePushRegistration } from '@/src/hooks/usePushRegistration';
 import { HeaderMenu } from '@/src/components/HeaderMenu';
 import { useAuth } from '@/src/contexts/AuthContext';
-import { useOnboarded } from '@/src/hooks/useOnboarded';
 import { useLeaderboardSync } from '@/src/hooks/useLeaderboardSync';
 import { useAppConfig } from '@/src/hooks/useAppConfig';
 import { canSee } from '@/src/lib/appConfig';
@@ -13,6 +12,7 @@ import { useAccess } from '@/src/hooks/useAccess';
 import { ChallengeProvider } from '@/src/challenge/context';
 import { ChallengeBanner } from '@/src/challenge/components/ChallengeBanner';
 import { NewChallengeSheet } from '@/src/challenge/components/NewChallengeSheet';
+import { PushTaps } from '@/src/components/PushTaps';
 
 // Training is the first screen; there's no Home tab.
 export const unstable_settings = { initialRouteName: 'training' };
@@ -22,10 +22,7 @@ export default function TabsLayout() {
   usePushRegistration();
   // Everyone's summary is kept up to date now, so the board is full on release.
   useLeaderboardSync();
-  const { isAdmin, firebaseUser } = useAuth();
-  // First run on this phone: onboarding before the tabs. Render nothing while
-  // the flag is read (a few ms) so Training doesn't flash and start its listeners.
-  const onboarded = useOnboarded(firebaseUser?.uid);
+  const { isAdmin } = useAuth();
   // Who sees Sunday Runs, Members and challenges is set in the `config/app` doc
   // (src/lib/appConfig.ts).
   // `href: null` hides a tab without removing its screen.
@@ -37,10 +34,9 @@ export default function TabsLayout() {
   // Training stays as the landing screen and says a coach will set them up.
   const access = useAccess();
   const training = access.benchmark || !access.challenge;
-  if (onboarded === false) return <Redirect href="/onboarding" />;
   // Wait the few ms for the saved config too, so a member's Challenge tab
   // (CHALLENGES switch) doesn't flash in or out on launch.
-  if (onboarded === undefined || !config.ready) return null;
+  if (!config.ready) return null;
   return (
     // Today's challenge: a banner under the header of every tab but Challenge,
     // and a "New challenge" sheet the first time the app opens while it's on.
@@ -106,6 +102,7 @@ export default function TabsLayout() {
       />
     </Tabs>
     <NewChallengeSheet />
+    <PushTaps />
     </ChallengeProvider>
   );
 }

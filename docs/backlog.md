@@ -19,7 +19,10 @@ Built on the `leaderboard` branch (see CLAUDE.md). Ideas for after members have 
 - A badge for the most improved member of each benchmark round.
 - If anyone ever games the numbers: recompute summaries in a Cloud Function from the real benchmarks.
 
-## Onboarding, later steps
-Onboarding (`app/onboarding.tsx`) has height and workout days today. Still to add, each optional like the rest:
+## Challenges, later
+- **Finisher badges:** something for members who finish a challenge (all exercises at 100%). To be rethought before building: what the badge looks like, where it shows (profile, board, Members list), and whether it's per challenge or a running count. `BadgeList` already exists.
+
+## Training onboarding, later steps
+Training onboarding (`app/training-onboarding.tsx`) has height and workout days today. Still to add, each optional like the rest:
 - **Equipment:** a multi-select list of what the member has, split into home and gym. Would feed the equipment ideas in the benchmark roadmap.
 - **Choose a coach:** once coach companions are built.

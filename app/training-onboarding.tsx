@@ -6,13 +6,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useAuthGate } from '@/src/hooks/useAuthGate';
-import { markOnboarded } from '@/src/lib/onboarding';
+import { markTrainingOnboarded } from '@/src/lib/trainingOnboarding';
 import { WORKOUT_DAY_COUNT, normalizeDays, pickingHint } from '@/src/lib/schedule';
 import { AppButton } from '@/src/components/AppButton';
 import { BrandLogo } from '@/src/components/BrandLogo';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { useBenchmarkProfile } from '@/src/benchmark/hooks';
-import { saveOnboarding, settleWithin } from '@/src/benchmark/data';
+import { saveTrainingOnboarding, settleWithin } from '@/src/benchmark/data';
 import { latestVersion } from '@/src/benchmark/registry';
 import { buildWorkouts } from '@/src/benchmark/engine/workouts';
 import { formatFtIn } from '@/src/benchmark/engine/format';
@@ -21,13 +21,15 @@ import { DayPicker } from '@/src/benchmark/components/WorkoutDays';
 import { B } from '@/src/benchmark/theme';
 
 /**
- * First-run setup, shown once per account on this phone (the flag is in
- * AsyncStorage, see src/lib/onboarding.ts). Everything is optional: "Done"
+ * Training onboarding: height and workout days, shown the first time a member
+ * with Benchmark (so Training) opens the Training tab, once per account on this
+ * phone (the flag is in
+ * AsyncStorage, see src/lib/trainingOnboarding.ts). Everything is optional: "Done"
  * saves whatever was set, "Skip for now" saves nothing, and both go to Training.
  *
  * Later steps (equipment, choosing a coach) are in docs/backlog.md.
  */
-export default function Onboarding() {
+export default function TrainingOnboarding() {
   useAuthGate();
   const { firebaseUser, appUser } = useAuth();
   const uid = firebaseUser?.uid;
@@ -55,14 +57,14 @@ export default function Onboarding() {
       if (save) {
         const name = appUser ? `${appUser.firstName} ${appUser.lastName}`.trim() : '';
         const savedDays = normalizeDays(profile?.workoutDays);
-        await settleWithin(saveOnboarding(uid, name, {
+        await settleWithin(saveTrainingOnboarding(uid, name, {
           heightIn: heightIn !== (profile?.heightIn ?? null) ? heightIn : null,
           // Only a full set of 3, and only if it changed.
           workoutDays:
             days.length === WORKOUT_DAY_COUNT && days.join() !== savedDays.join() ? days : null,
         }));
       }
-      await markOnboarded(uid);
+      await markTrainingOnboarded(uid);
       router.replace('/training');
     } catch (e: any) {
       setError(`Couldn’t save: ${e?.message ?? e}. Try again, or skip for now.`);

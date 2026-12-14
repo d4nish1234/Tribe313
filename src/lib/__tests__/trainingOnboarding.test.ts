@@ -1,5 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { hasOnboarded, markOnboarded, onboardedThisSession } from '../onboarding';
+import {
+  hasDoneTrainingOnboarding as hasOnboarded,
+  markTrainingOnboarded as markOnboarded,
+  trainingOnboardedThisSession as onboardedThisSession,
+} from '../trainingOnboarding';
 
 // Hoisted above the imports by jest.
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -7,7 +11,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-describe('onboarding flag', () => {
+describe('training onboarding flag', () => {
   it('is per account and remembered once set', async () => {
     expect(await hasOnboarded('a')).toBe(false);
     await markOnboarded('a');

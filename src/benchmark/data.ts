@@ -178,8 +178,8 @@ export function settleWithin(write: Promise<void>, ms = 6000): Promise<void> {
   return Promise.race([write, new Promise<void>((resolve) => setTimeout(resolve, ms))]);
 }
 
-/** First-run onboarding: saves only what the member set. Does nothing when nothing was set. */
-export async function saveOnboarding(
+/** Training onboarding: saves only what the member set. Does nothing when nothing was set. */
+export async function saveTrainingOnboarding(
   uid: string,
   name: string,
   set: { heightIn?: number | null; workoutDays?: number[] | null },
