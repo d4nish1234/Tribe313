@@ -157,6 +157,9 @@ export function whenIs(c: Pick<Challenge, 'start' | 'end'>, today: string): When
 /** Coaches can change or delete a challenge only before it starts. */
 export const canEditChallenge = (c: Pick<Challenge, 'start' | 'end'>, today: string) => whenIs(c, today) === 'future';
 
+/** Coaches can delete a coming challenge or the one on now (started by mistake), never a finished one. */
+export const canDeleteChallenge = (c: Pick<Challenge, 'start' | 'end'>, today: string) => whenIs(c, today) !== 'past';
+
 /** The challenge on today, if any. */
 export function currentChallenge<T extends Pick<Challenge, 'start' | 'end'>>(list: readonly T[], today: string): T | null {
   return list.find((c) => c.start <= today && today <= c.end) ?? null;

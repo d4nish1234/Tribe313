@@ -11,7 +11,7 @@ import { B, TAP } from '@/src/benchmark/theme';
 import { REGION_FILTERS, exercisePickItems } from '@/src/benchmark/exercisePicker';
 import { exerciseLibrary } from '@/src/benchmark/exercises';
 import { pickOne } from '@/src/lib/picker';
-import { useChallenges, useToday } from '@/src/challenge/hooks';
+import { useChallenges, useEntries, useToday } from '@/src/challenge/hooks';
 import { deleteChallenge, saveChallenge } from '@/src/challenge/data';
 import { ChallengeBoard } from '@/src/challenge/components/ChallengeBoard';
 import { PlanPreview } from '@/src/challenge/components/PlanPreview';
@@ -19,6 +19,7 @@ import {
   DEFAULT_REST_DAYS,
   MAX_EXERCISES,
   addDays,
+  canDeleteChallenge,
   canEditChallenge,
   challengeTitle,
   endLimits,
@@ -29,6 +30,7 @@ import {
   planTargets,
   rangeLabel,
   shortDate,
+  totalsOf,
   whenIs,
   type Challenge,
 } from '@/src/lib/challenge';
@@ -85,6 +87,37 @@ function restLabel(days: number[]) {
 
 function Details({ challenge: c, today }: { challenge: Challenge; today: string }) {
   const running = whenIs(c, today) === 'current';
+  const { entries } = useEntries(c.id, canDeleteChallenge(c, today));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /** For one started by mistake. The onChallengeDelete function deletes the entries. */
+  const remove = () => {
+    const logged = entries.filter((e) => totalsOf(c, e).some((n) => n > 0)).length;
+    const who =
+      logged === 0
+        ? 'Nobody has logged any reps yet.'
+        : `${logged} ${logged === 1 ? 'member has' : 'members have'} logged reps. Their reps will be deleted too.`;
+    Alert.alert(`Delete ${challengeTitle(c)}?`, `It’s running now. ${who} This can’t be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await deleteChallenge(c.id);
+            router.back();
+          } catch (e: any) {
+            setError(`Couldn’t delete: ${String(e?.message ?? e).replace(/\.$/, '')}. Try again.`);
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  };
+
   return (
     <ScrollView style={{ backgroundColor: B.background }} contentContainerStyle={cardStyles.content}>
       <Stack.Screen options={{ title: challengeTitle(c) }} />
@@ -107,11 +140,21 @@ function Details({ challenge: c, today }: { challenge: Challenge; today: string 
         ))}
         <CardRow title="Rest days" right={<Text style={styles.value}>{restLabel(c.restDays)}</Text>} chevron={null} accessibilityRole="text" />
       </CardBox>
-      {running ? <Text style={cardStyles.muted}>It’s running, so it can’t be changed.</Text> : null}
+      {running ? (
+        <Text style={cardStyles.muted}>It’s running, so it can’t be changed. If it was started by mistake, you can delete it below.</Text>
+      ) : null}
       <SectionHeader title="The plan" />
       <PlanPreview start={c.start} exercises={c.exercises} />
       <SectionHeader title="Board" />
       <ChallengeBoard challenge={c} today={today} rotate={false} />
+      {running ? (
+        <>
+          {error ? <HelperText type="error">{error}</HelperText> : null}
+          <AppButton variant="text" tone="danger" onPress={remove} disabled={busy} loading={busy}>
+            Delete this challenge
+          </AppButton>
+        </>
+      ) : null}
     </ScrollView>
   );
 }

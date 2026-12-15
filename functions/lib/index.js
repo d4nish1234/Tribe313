@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.challengeReminder = exports.challengeStart = exports.readWorkout = exports.getDirections = exports.geocodeAddress = exports.onRsvpWrite = exports.onRideAccept = exports.onRideRequest = exports.remindTomorrow = exports.extendSeries = exports.onSeriesWrite = exports.onEventCreate = exports.selfDeleteAccount = exports.reinstateUser = exports.deactivateUser = exports.onUserStatusChange = exports.onUserPending = exports.approveUser = exports.demoteAdmin = exports.promoteAdmin = exports.onUserCreate = void 0;
+exports.onChallengeDelete = exports.challengeReminder = exports.challengeStart = exports.readWorkout = exports.getDirections = exports.geocodeAddress = exports.onRsvpWrite = exports.onRideAccept = exports.onRideRequest = exports.remindTomorrow = exports.extendSeries = exports.onSeriesWrite = exports.onEventCreate = exports.selfDeleteAccount = exports.reinstateUser = exports.deactivateUser = exports.onUserStatusChange = exports.onUserPending = exports.approveUser = exports.demoteAdmin = exports.promoteAdmin = exports.onUserCreate = void 0;
 const v2_1 = require("firebase-functions/v2");
 (0, v2_1.setGlobalOptions)({ region: 'us-central1', maxInstances: 10 });
 var onUserCreate_1 = require("./auth/onUserCreate");
@@ -42,4 +42,6 @@ Object.defineProperty(exports, "readWorkout", { enumerable: true, get: function 
 var schedule_1 = require("./challenges/schedule");
 Object.defineProperty(exports, "challengeStart", { enumerable: true, get: function () { return schedule_1.challengeStart; } });
 Object.defineProperty(exports, "challengeReminder", { enumerable: true, get: function () { return schedule_1.challengeReminder; } });
+var onDelete_1 = require("./challenges/onDelete");
+Object.defineProperty(exports, "onChallengeDelete", { enumerable: true, get: function () { return onDelete_1.onChallengeDelete; } });
 //# sourceMappingURL=index.js.map

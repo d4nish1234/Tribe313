@@ -248,7 +248,11 @@ service cloud.firestore {
       allow read: if isApproved();
       allow create: if isAdmin() && validChallenge();
       allow update: if isAdmin() && !started(resource.data.start) && validChallenge();
-      allow delete: if isAdmin() && !started(resource.data.start);
+      // Coming ones, and the one on now (started by mistake): not finished
+      // ones, whose boards are kept. Same window as entry writes. The
+      // onChallengeDelete function then deletes its entries.
+      allow delete: if isAdmin()
+        && request.time < dayStart(resource.data.end) + duration.value(30, 'h');
 
       // One member's challenge, written by their own app. Everyone approved
       // reads them all for the board. Like the leaderboard, it's friendly:

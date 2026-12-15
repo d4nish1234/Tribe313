@@ -1,0 +1,1 @@
+{"version":3,"file":"onDelete.js","sourceRoot":"","sources":["../../src/challenges/onDelete.ts"],"names":[],"mappings":";;;AAAA,+DAAoE;AACpE,wCAAkC;AAElC;;;;;GAKG;AACU,QAAA,iBAAiB,GAAG,IAAA,6BAAiB,EAAC,iBAAiB,EAAE,KAAK,EAAE,KAAK,EAAE,EAAE;IACpF,MAAM,UAAE,CAAC,eAAe,CAAC,UAAE,CAAC,UAAU,CAAC,cAAc,KAAK,CAAC,MAAM,CAAC,EAAE,UAAU,CAAC,CAAC,CAAC;AACnF,CAAC,CAAC,CAAC"}

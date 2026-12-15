@@ -20,3 +20,4 @@ export { geocodeAddress } from './maps/geocode';
 export { getDirections } from './maps/directions';
 export { readWorkout } from './workouts/readWorkout';
 export { challengeStart, challengeReminder } from './challenges/schedule';
+export { onChallengeDelete } from './challenges/onDelete';

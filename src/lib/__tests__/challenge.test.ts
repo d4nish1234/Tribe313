@@ -3,6 +3,7 @@ import {
   angleAt,
   angleDelta,
   bannerMode,
+  canDeleteChallenge,
   canEditChallenge,
   challengeTitle,
   currentChallenge,
@@ -197,6 +198,14 @@ describe('which challenge', () => {
     expect(whenIs(c, '2027-01-05')).toBe('past');
     expect(canEditChallenge(c, '2026-12-07')).toBe(true);
     expect(canEditChallenge(c, '2026-12-08')).toBe(false);
+  });
+
+  it('can be deleted until it ends, not after', () => {
+    const c = list[0];
+    expect(canDeleteChallenge(c, '2026-12-07')).toBe(true);
+    expect(canDeleteChallenge(c, '2026-12-08')).toBe(true);
+    expect(canDeleteChallenge(c, c.end)).toBe(true);
+    expect(canDeleteChallenge(c, '2027-01-05')).toBe(false);
   });
 
   it('counts days left, today included', () => {
