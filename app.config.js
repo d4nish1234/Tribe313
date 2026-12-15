@@ -4,7 +4,7 @@ export default {
   expo: {
     name: IS_DEV ? "313 Tribe (Dev)" : "313 Tribe",
     slug: "tribe313",
-    version: "1.3.0",
+    version: "1.2.5",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "tribe313",
