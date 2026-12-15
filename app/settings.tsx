@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { ActivityIndicator, Dialog, HelperText, Portal, Snackbar, Switch, Text, TextInput } from 'react-native-paper';
 import {
   EmailAuthProvider,
@@ -14,6 +14,11 @@ import { AppVersion } from '@/src/components/AppVersion';
 import { DangerZone } from '@/src/components/DangerZone';
 import { AppButton } from '@/src/components/AppButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { CardBox, CardRow, SectionHeader } from '@/src/components/Cards';
+import { PRIVACY_URL, formatAgreedOn } from '@/src/lib/terms';
+import { palette } from '@/src/theme';
 
 export default function Settings() {
   const { appUser, firebaseUser } = useAuth();
@@ -140,6 +145,29 @@ export default function Settings() {
       <AppButton variant="text" onPress={() => signOut(auth)} style={{ marginTop: 8 }}>
         Sign out
       </AppButton>
+
+      <View style={{ marginTop: 16, gap: 8 }}>
+        <SectionHeader title="About" />
+        <CardBox>
+          <CardRow
+            first
+            left={<Ionicons name="shield-checkmark-outline" size={22} color={palette.primary} />}
+            title="Waiver and Terms"
+            subtitle={
+              appUser.termsAcceptedAt?.toDate
+                ? `You agreed on ${formatAgreedOn(appUser.termsAcceptedAt.toDate())}`
+                : undefined
+            }
+            onPress={() => router.push('/waiver')}
+          />
+          <CardRow
+            left={<Ionicons name="lock-closed-outline" size={22} color={palette.primary} />}
+            title="Privacy policy"
+            onPress={() => Linking.openURL(PRIVACY_URL)}
+            accessibilityRole="link"
+          />
+        </CardBox>
+      </View>
 
       <DangerZone style={{ marginTop: 24 }}>
         <Text>Permanently delete your 313 Tribe account and profile.</Text>

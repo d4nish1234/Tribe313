@@ -1,6 +1,7 @@
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { needsTerms } from '@/src/lib/terms';
 
 export default function Index() {
   const { loading, firebaseUser, appUser, emailVerified } = useAuth();
@@ -22,7 +23,8 @@ export default function Index() {
       </View>
     );
   }
-  if (appUser.status === 'pending') return <Redirect href="/pending" />;
   if (appUser.status === 'evicted') return <Redirect href="/evicted" />;
+  if (needsTerms(appUser)) return <Redirect href="/terms" />;
+  if (appUser.status === 'pending') return <Redirect href="/pending" />;
   return <Redirect href="/training" />;
 }

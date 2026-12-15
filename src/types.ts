@@ -26,6 +26,10 @@ export type AppUser = {
   attendedEventIds: string[];
   lastAttendedAt?: Timestamp | null;
   missedEventCount: number;
+  /** Waiver version this person agreed to, when, and that they're 18+ (src/lib/terms.ts). */
+  termsVersion?: number;
+  termsAcceptedAt?: Timestamp;
+  adultConfirmed?: boolean;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 };

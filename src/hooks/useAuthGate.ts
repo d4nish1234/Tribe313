@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { router, useSegments } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
+import { needsTerms } from '../lib/terms';
 
-type Target = '/login' | '/verify' | '/pending' | '/evicted' | '/training';
+type Target = '/login' | '/verify' | '/terms' | '/pending' | '/evicted' | '/training';
 
 // Several layouts mount this hook, and during a transition two of them can
 // run before `segments` updates. Skip a repeat of the same redirect so the
@@ -29,6 +30,9 @@ export function useAuthGate() {
     if (loading) return;
 
     const group = segments[0];
+    // The full waiver is opened from sign-up (signed out) and from the
+    // one-time screen: let people read it, whatever their state.
+    if (group === 'waiver') return;
     const inApp = group !== '(auth)' && group !== '(gate)';
 
     if (!firebaseUser) {
@@ -43,13 +47,19 @@ export function useAuthGate() {
 
     if (!appUser) return;
 
-    if (appUser.status === 'pending') {
-      if (segments.join('/') !== '(gate)/pending') go('/pending', inApp);
+    if (appUser.status === 'evicted') {
+      if (segments.join('/') !== '(gate)/evicted') go('/evicted', inApp);
       return;
     }
 
-    if (appUser.status === 'evicted') {
-      if (segments.join('/') !== '(gate)/evicted') go('/evicted', inApp);
+    // Before pending, so new and waiting members agree too.
+    if (needsTerms(appUser)) {
+      if (segments.join('/') !== '(gate)/terms') go('/terms', inApp);
+      return;
+    }
+
+    if (appUser.status === 'pending') {
+      if (segments.join('/') !== '(gate)/pending') go('/pending', inApp);
       return;
     }
 
@@ -58,5 +68,5 @@ export function useAuthGate() {
       // second time and slide the tabs in twice.
       go('/training');
     }
-  }, [loading, firebaseUser?.uid, emailVerified, appUser?.status, segments]);
+  }, [loading, firebaseUser?.uid, emailVerified, appUser?.status, appUser?.termsVersion, segments]);
 }

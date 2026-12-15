@@ -23,6 +23,16 @@ service cloud.firestore {
     }
 
     // -------- USERS --------
+    // The waiver fields on users/{uid}, as the member's app writes them:
+    // the version (at least `atLeast`), the server time, and 18 or older.
+    function termsAgreement(atLeast) {
+      let d = request.resource.data;
+      return d.termsVersion is int && d.termsVersion >= 1 && d.termsVersion <= 1000
+        && d.termsVersion >= atLeast
+        && d.termsAcceptedAt == request.time
+        && d.adultConfirmed == true;
+    }
+
     match /users/{uid} {
       // Read: self always; admins always; approved members can read public fields
       // of other approved members. We can't easily field-filter in rules, so we
@@ -40,7 +50,8 @@ service cloud.firestore {
       // Self-create during signup (callable onUserCreate also seeds server-side).
       allow create: if isSignedIn() && request.auth.uid == uid
         && request.resource.data.status == 'pending'
-        && request.resource.data.isAdmin == false;
+        && request.resource.data.isAdmin == false
+        && (!('termsVersion' in request.resource.data) || termsAgreement(0));
 
       // Self-update limited to profile + notification/share toggles.
       // `emailVerified` is self-settable but only from false -> true (client
@@ -50,9 +61,14 @@ service cloud.firestore {
              .hasOnly(['firstName', 'lastName', 'phone', 'address', 'addressGeo',
                        'carpoolAddress', 'carpoolAddressGeo',
                        'notificationsEnabled', 'shareLocation', 'updatedAt',
-                       'emailVerified'])
+                       'emailVerified', 'termsVersion', 'termsAcceptedAt', 'adultConfirmed'])
         && (!('emailVerified' in request.resource.data.diff(resource.data).affectedKeys())
-            || request.resource.data.emailVerified == true);
+            || request.resource.data.emailVerified == true)
+        // Agreeing to the waiver (src/lib/terms.ts): all three fields together,
+        // never cleared, never a lower version.
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+               .hasAny(['termsVersion', 'termsAcceptedAt', 'adultConfirmed'])
+            || termsAgreement(resource.data.get('termsVersion', 0)));
 
       // Admins can update any user (approvals, eviction, admin promotion go
       // through callables, but console-driven edits should also be possible).

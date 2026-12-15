@@ -8,6 +8,8 @@ import { auth, db } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { authErrorMessage } from '@/src/lib/authErrors';
 import { AppButton } from '@/src/components/AppButton';
+import { TermsChecks } from '@/src/components/TermsChecks';
+import { termsAcceptance } from '@/src/lib/terms';
 
 export default function Signup() {
   const [firstName, setFirst] = useState('');
@@ -15,6 +17,8 @@ export default function Signup() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [adult, setAdult] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -22,6 +26,10 @@ export default function Signup() {
     setErr(null);
     if (!firstName.trim() || !lastName.trim()) {
       setErr('First and last name are required.');
+      return;
+    }
+    if (!adult || !agreed) {
+      setErr('Please confirm you’re 18 or older and agree to the Waiver and Terms.');
       return;
     }
     setBusy(true);
@@ -43,6 +51,8 @@ export default function Signup() {
           badges: [],
           attendedEventIds: [],
           missedEventCount: 0,
+          // If this write doesn't land, the auth gate asks again on the one-time screen.
+          ...termsAcceptance(serverTimestamp()),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         },
@@ -116,8 +126,9 @@ export default function Signup() {
         />
         <HelperText type="info">At least 6 characters.</HelperText>
       </View>
+      <TermsChecks adult={adult} agreed={agreed} onAdult={setAdult} onAgreed={setAgreed} />
       {err ? <HelperText type="error">{err}</HelperText> : null}
-      <AppButton onPress={submit} loading={busy} disabled={busy}>
+      <AppButton onPress={submit} loading={busy} disabled={busy || !adult || !agreed}>
         Sign up
       </AppButton>
     </AuthScreen>

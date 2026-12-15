@@ -94,7 +94,9 @@ async function put(path, data) {
   await call(url, { fields: value(data).mapValue.fields }, OWNER, 'PATCH');
 }
 
-function user(uid, email, firstName, lastName, { status, isAdmin }) {
+// `agreed`: has accepted the waiver (src/lib/terms.ts). Accounts without it
+// see the one-time "Before you continue" screen first.
+function user(uid, email, firstName, lastName, { status, isAdmin, agreed = false }) {
   return put(`users/${uid}`, {
     uid,
     firstName,
@@ -108,6 +110,7 @@ function user(uid, email, firstName, lastName, { status, isAdmin }) {
     badges: [],
     attendedEventIds: [],
     missedEventCount: 0,
+    ...(agreed ? { termsVersion: 1, termsAcceptedAt: new Date(), adultConfirmed: true } : {}),
     createdAt: new Date(),
     updatedAt: new Date(),
   });
@@ -141,7 +144,7 @@ async function main() {
   const pending = await account('pending@example.com', { admin: false });
   await waitForUserTrigger([coach, member, pending]);
 
-  await user(coach, 'coach@example.com', 'Coach', 'Test', { status: 'approved', isAdmin: true });
+  await user(coach, 'coach@example.com', 'Coach', 'Test', { status: 'approved', isAdmin: true, agreed: true });
   await user(member, 'member@example.com', 'Member', 'Test', { status: 'approved', isAdmin: false });
   await user(pending, 'pending@example.com', 'Pending', 'Test', { status: 'pending', isAdmin: false });
 
