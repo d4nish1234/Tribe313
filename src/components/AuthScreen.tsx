@@ -8,7 +8,7 @@ import { palette } from '../theme';
 
 /**
  * Shared layout for the signed-out and waiting screens (log in, sign up,
- * reset, verify, pending, evicted): the 313 TRIBE wordmark on green, with the
+ * reset, verify, waiver, pending, evicted): the 313 Tribe logo on green, with the
  * content on a white card underneath.
  */
 export function AuthScreen({
