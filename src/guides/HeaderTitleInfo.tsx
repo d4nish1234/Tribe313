@@ -23,10 +23,11 @@ export function titleWithGuide(topic: GuideTopic) {
   return (props: TitleProps) => <GuideTitle {...props} topic={topic} />;
 }
 
-function GuideTitle({ topic, children, tintColor, allowFontScaling }: TitleProps & { topic: GuideTopic }) {
+function GuideTitle({ topic, children, allowFontScaling }: TitleProps & { topic: GuideTopic }) {
   return (
     <View style={styles.row}>
-      <HeaderTitle tintColor={tintColor as string | undefined} allowFontScaling={allowFontScaling}>
+      {/* No tintColor: a pushed screen passes its Back-button blue, and titles stay black like the tabs. */}
+      <HeaderTitle allowFontScaling={allowFontScaling}>
         {children}
       </HeaderTitle>
       <Pressable
