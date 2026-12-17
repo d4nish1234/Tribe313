@@ -22,7 +22,7 @@ Built on the `leaderboard` branch (see CLAUDE.md). Ideas for after members have 
 ## Challenges, later
 - **Finisher badges:** something for members who finish a challenge (all exercises at 100%). To be rethought before building: what the badge looks like, where it shows (profile, board, Members list), and whether it's per challenge or a running count. `BadgeList` already exists.
 
-## Training onboarding, later steps
-Training onboarding (`app/training-onboarding.tsx`) has height and workout days today. Still to add, each optional like the rest:
+## Training setup, later steps
+The training setup sheet (`src/benchmark/components/TrainingSetupSheet.tsx`) has height and workout days today. Still to add, each optional like the rest:
 - **Equipment:** a multi-select list of what the member has, split into home and gym. Would feed the equipment ideas in the benchmark roadmap.
 - **Choose a coach:** once coach companions are built.

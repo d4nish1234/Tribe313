@@ -10,6 +10,7 @@ import { useEvent, useNow } from "@/src/hooks/useEvents";
 import { useEventSeries } from "@/src/hooks/useEventSeries";
 import { editTarget } from "@/src/lib/eventForm";
 import { eventHasPassed } from "@/src/lib/events";
+import { useFirstTimeGuide } from "@/src/guides/useFirstTimeGuide";
 import { useMembers } from "@/src/hooks/useMembers";
 import { useRides } from "@/src/hooks/useRides";
 import { useRsvps } from "@/src/hooks/useRsvps";
@@ -70,6 +71,9 @@ export default function EventDetail() {
   // Admins only: whether a recurring date's series still exists decides where Edit goes.
   const { series, loading: seriesLoading } = useEventSeries(isAdmin ? event?.seriesId : undefined);
   const now = useNow();
+  // "How rides work", once, the first time someone opens a run that's still to come.
+  const upcoming = !!event && !eventHasPassed(event.startsAt.toMillis(), now);
+  useFirstTimeGuide("carpool", upcoming);
 
   const [rideDialog, setRideDialog] = useState(false);
   const [editingRideId, setEditingRideId] = useState<string | null>(null);

@@ -13,6 +13,7 @@ import { ChallengeProvider } from '@/src/challenge/context';
 import { ChallengeBanner } from '@/src/challenge/components/ChallengeBanner';
 import { NewChallengeSheet } from '@/src/challenge/components/NewChallengeSheet';
 import { PushTaps } from '@/src/components/PushTaps';
+import { titleWithGuide } from '@/src/guides/HeaderTitleInfo';
 
 // Training is the first screen; there's no Home tab.
 export const unstable_settings = { initialRouteName: 'training' };
@@ -55,6 +56,9 @@ export default function TabsLayout() {
         options={{
           title: 'Training',
           href: training ? undefined : null,
+          // "Training ⓘ": the (i) opens its guide. Not for members with neither
+          // switch: Training only says a coach will set them up.
+          headerTitle: access.benchmark ? titleWithGuide('training') : undefined,
           tabBarIcon: ({ color, size }) => <Ionicons name="barbell" color={color as string} size={size} />,
         }}
       />
@@ -63,6 +67,7 @@ export default function TabsLayout() {
         options={{
           title: 'Benchmark',
           href: access.benchmark ? undefined : null,
+          headerTitle: titleWithGuide('benchmark'),
           tabBarIcon: ({ color, size }) => <Ionicons name="stopwatch" color={color as string} size={size} />,
         }}
       />
@@ -71,6 +76,7 @@ export default function TabsLayout() {
         options={{
           title: 'Challenge',
           href: access.challenge ? undefined : null,
+          headerTitle: titleWithGuide('challenge'),
           tabBarIcon: ({ color, size }) => <Ionicons name="flash" color={color as string} size={size} />,
         }}
       />

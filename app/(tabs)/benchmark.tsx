@@ -4,6 +4,7 @@ import { ActivityIndicator, Text } from 'react-native-paper';
 import { Redirect, router } from 'expo-router';
 import { useAccess } from '@/src/hooks/useAccess';
 import { useMarkSeen } from '@/src/activity/track';
+import { useFirstTimeGuide } from '@/src/guides/useFirstTimeGuide';
 import { AppButton } from '@/src/components/AppButton';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { latestVersion, getVersion } from '@/src/benchmark/registry';
@@ -34,6 +35,8 @@ function BenchmarkHome() {
   const explain = useExplain();
   const { loading, sessions } = useBenchmarkSessions(firebaseUser?.uid);
   useMarkSeen('benchmark');
+  // "How benchmarks work" the first time this tab is opened; then only from the (i).
+  useFirstTimeGuide('benchmark');
 
   const latest = useMemo(() => knownSessions(sessions)[0] ?? null, [sessions]);
   const latestScore = latest ? scoreSession(latest) : null;

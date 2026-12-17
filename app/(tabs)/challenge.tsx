@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useAccess } from '@/src/hooks/useAccess';
 import { useMarkSeen } from '@/src/activity/track';
+import { useFirstTimeGuide } from '@/src/guides/useFirstTimeGuide';
 import { cardStyles } from '@/src/components/Cards';
 import { B } from '@/src/benchmark/theme';
 import { useChallengeNow } from '@/src/challenge/context';
@@ -49,6 +50,9 @@ export default function ChallengeTab() {
   const ex = tapped && tapped.asked === params.ex ? tapped.ex : Number.isInteger(asked) && asked >= 0 ? asked : 0;
   const setEx = (n: number) => setTapped({ asked: params.ex, ex: n });
   useMarkSeen('challenge', access.challenge);
+  // "How challenges work" the first time this tab is opened (unless the New
+  // challenge sheet already said it); then only from the (i).
+  useFirstTimeGuide('challenge', access.challenge);
 
   const uid = firebaseUser?.uid;
   if (!access.challenge) {

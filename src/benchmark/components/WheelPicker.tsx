@@ -72,6 +72,8 @@ export function WheelColumn({
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         snapToInterval={ROW}
+        // Android: lets the wheel scroll inside a scrolling sheet.
+        nestedScrollEnabled
         decelerationRate="fast"
         contentContainerStyle={{ paddingVertical: PAD }}
         contentOffset={{ x: 0, y: idx * ROW }}

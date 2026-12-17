@@ -8,6 +8,8 @@ import 'react-native-reanimated';
 
 import { AuthProvider } from '@/src/contexts/AuthContext';
 import { lightTheme, navTheme } from '@/src/theme';
+import { GuideHost } from '@/src/guides/GuideHost';
+import { titleWithGuide } from '@/src/guides/HeaderTitleInfo';
 
 const queryClient = new QueryClient();
 
@@ -35,7 +37,7 @@ export default function RootLayout() {
                   headerBackButtonDisplayMode: 'minimal',
                   headerTransparent: false,
                   // iOS: dark status bar icons on our white headers; the green
-                  // sign-in, waiting and training onboarding screens use light ones
+                  // sign-in and waiting screens use light ones
                   // (below and in their own layouts).
                   statusBarStyle: 'dark',
                 }}
@@ -43,9 +45,12 @@ export default function RootLayout() {
                 <Stack.Screen name="(auth)" options={{ statusBarStyle: 'light' }} />
                 <Stack.Screen name="(gate)" options={{ statusBarStyle: 'light' }} />
                 <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="training-onboarding" options={{ gestureEnabled: false, statusBarStyle: 'light' }} />
                 <Stack.Screen name="pick" dangerouslySingular options={{ headerShown: true, title: 'Choose' }} />
-                <Stack.Screen name="event/[id]" dangerouslySingular options={{ headerShown: true, title: 'Event' }} />
+                <Stack.Screen
+                  name="event/[id]"
+                  dangerouslySingular
+                  options={{ headerShown: true, title: 'Event', headerTitle: titleWithGuide('carpool') }}
+                />
                 <Stack.Screen name="event/new" dangerouslySingular options={{ headerShown: true, title: 'New event', presentation: 'modal' }} />
                 <Stack.Screen name="event/edit/[id]" dangerouslySingular options={{ headerShown: true, title: 'Edit event', presentation: 'modal' }} />
                 <Stack.Screen name="event/workout/add" dangerouslySingular options={{ headerShown: true, title: 'Add workout', headerBackTitle: 'Back' }} />
@@ -65,6 +70,8 @@ export default function RootLayout() {
                 <Stack.Screen name="benchmark/coach/index" dangerouslySingular options={{ headerShown: true, title: 'Coach' }} />
                 <Stack.Screen name="benchmark/coach/[uid]" dangerouslySingular options={{ headerShown: true, title: 'Member' }} />
               </Stack>
+              {/* The "how it works" sheets, one at a time (src/guides/). */}
+              <GuideHost />
               {/* Android; on iOS the Stack's statusBarStyle decides. */}
               <StatusBar style="dark" />
             </AuthProvider>

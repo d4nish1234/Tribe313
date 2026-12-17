@@ -24,9 +24,12 @@ export function BottomSheet({
   children,
   footer,
   scroll = true,
+  onClosed,
 }: {
   visible: boolean;
   onClose: () => void;
+  /** After it has finished sliding away (only if it was shown). */
+  onClosed?: () => void;
   title?: string;
   subtitle?: string | null;
   children: ReactNode;
@@ -46,9 +49,15 @@ export function BottomSheet({
   const [mounted, setMounted] = useState(visible);
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
+  const onClosedRef = useRef(onClosed);
+  useEffect(() => {
+    onClosedRef.current = onClosed;
+  });
+  const shown = useRef(false);
   const progress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (visible) {
+      shown.current = true;
       setMounted(true);
       return;
     }
@@ -58,7 +67,14 @@ export function BottomSheet({
       easing: Easing.in(Easing.cubic),
       useNativeDriver: true,
     }).start(() => {
-      if (!visibleRef.current) setMounted(false);
+      if (visibleRef.current) return;
+      setMounted(false);
+      if (shown.current) {
+        shown.current = false;
+        // A beat for iOS to take the native Modal down, so a sheet opened
+        // from here isn't presented while this one is still being dismissed.
+        setTimeout(() => onClosedRef.current?.(), 60);
+      }
     });
   }, [visible, progress]);
   useEffect(() => {
