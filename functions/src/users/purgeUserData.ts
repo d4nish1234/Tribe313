@@ -1,5 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '../lib/admin';
+import { FEATURES as ACTIVITY_FEATURES } from '../shared/activity';
 
 /**
  * Removes everything a member left in Firestore outside their `users/{uid}`
@@ -27,6 +28,11 @@ export async function purgeUserData(uid: string): Promise<{
   // Their reps in every challenge (about one a month, so a short loop).
   const challenges = await db.collection('challenges').select().get();
   await Promise.all(challenges.docs.map((c) => c.ref.collection('entries').doc(uid).delete()));
+  // Their days on the coach's Activity screen (`activity/{date}`, src/lib/activity.ts).
+  for (const f of ACTIVITY_FEATURES) {
+    const days = await db.collection('activity').where(`${f}.${uid}`, '==', true).get();
+    await Promise.all(days.docs.map((d) => d.ref.update({ [`${f}.${uid}`]: FieldValue.delete() })));
+  }
 
   // Per-event queries rather than collection-group ones: those need a
   // collection-group index on requesterUid/driverUid, which we don't have.

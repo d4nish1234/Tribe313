@@ -17,7 +17,8 @@ import { DAY_LONG } from '@/src/lib/schedule';
  * pounds for "% of bodyweight". `dayOf` (workout name → weekday, from the
  * member's workout days) puts each workout's day in its subtitle. With
  * `onSwap`/`onUndo` (useSwapExercise), each exercise gets a swap button and a
- * swapped one says what it replaced. Needs an ExplainProvider above it.
+ * swapped one says what it replaced. `onOpen` runs when a workout is opened.
+ * Needs an ExplainProvider above it.
  */
 export function WeekWorkouts({
   v,
@@ -26,6 +27,7 @@ export function WeekWorkouts({
   dayOf,
   onSwap,
   onUndo,
+  onOpen,
 }: {
   v: BenchmarkVersion;
   workouts: Workout[];
@@ -33,6 +35,7 @@ export function WeekWorkouts({
   dayOf?: Map<string, number>;
   onSwap?: (testKey: string, line: PlanLine) => void;
   onUndo?: (testKey: string, line: PlanLine) => void;
+  onOpen?: () => void;
 }) {
   const [openName, setOpenName] = useState<string | null>(null);
   const today = new Date().getDay();
@@ -49,7 +52,10 @@ export function WeekWorkouts({
             title={w.name}
             subtitle={`${when}About 50–60 min`}
             open={open}
-            onToggle={() => setOpenName(open ? null : w.name)}
+            onToggle={() => {
+              if (!open) onOpen?.();
+              setOpenName(open ? null : w.name);
+            }}
           >
             <WorkoutExercises v={v} workout={w} bodyweight={bodyweight} onSwap={onSwap} onUndo={onUndo} />
           </ExpandableCard>

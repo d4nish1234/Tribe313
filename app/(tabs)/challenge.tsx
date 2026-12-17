@@ -6,6 +6,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useAccess } from '@/src/hooks/useAccess';
+import { useMarkSeen } from '@/src/activity/track';
 import { cardStyles } from '@/src/components/Cards';
 import { B } from '@/src/benchmark/theme';
 import { useChallengeNow } from '@/src/challenge/context';
@@ -47,6 +48,7 @@ export default function ChallengeTab() {
   const asked = Number(params.ex);
   const ex = tapped && tapped.asked === params.ex ? tapped.ex : Number.isInteger(asked) && asked >= 0 ? asked : 0;
   const setEx = (n: number) => setTapped({ asked: params.ex, ex: n });
+  useMarkSeen('challenge', access.challenge);
 
   const uid = firebaseUser?.uid;
   if (!access.challenge) {

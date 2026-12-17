@@ -5,6 +5,7 @@ import { Redirect } from 'expo-router';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useTrainingOnboarded } from '@/src/hooks/useTrainingOnboarded';
 import { useAccess } from '@/src/hooks/useAccess';
+import { markSeen } from '@/src/activity/track';
 import { getVersion, latestVersion } from '@/src/benchmark/registry';
 import { useAssignments, useBenchmarkProfile, useBenchmarkSessions } from '@/src/benchmark/hooks';
 import { WorkoutDaysPrompt } from '@/src/benchmark/components/WorkoutDays';
@@ -116,6 +117,7 @@ function Training() {
         dayOf={dayOf}
         onSwap={swapper.swap}
         onUndo={swapper.undo}
+        onOpen={() => markSeen('training')}
       />
       {swapper.sheet}
       <WorkoutDaysPrompt saved={savedDays} names={names} />
@@ -136,7 +138,10 @@ function Training() {
           latest={latest}
           swaps={swaps}
           open={openTest === key}
-          onToggle={() => setOpenTest(openTest === key ? null : key)}
+          onToggle={() => {
+            if (openTest !== key) markSeen('training');
+            setOpenTest(openTest === key ? null : key);
+          }}
         />
       ))}
 

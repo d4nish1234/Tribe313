@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useMembers } from '@/src/hooks/useMembers';
+import { useMarkSeen } from '@/src/activity/track';
 import { useBenchmarkProfile, useBenchmarkSessions } from '@/src/benchmark/hooks';
 import { ExplainProvider } from '@/src/benchmark/components/Explain';
 import { ProgressView } from '@/src/benchmark/components/ProgressView';
@@ -27,6 +28,8 @@ function Progress() {
   const { firebaseUser, appUser, isAdmin } = useAuth();
   const insets = useSafeAreaInsets();
   const self = !params.uid || params.uid === firebaseUser?.uid;
+  // Only a member looking at their own; a coach opening someone's isn't counted.
+  useMarkSeen('progress', self);
   const uid = self ? firebaseUser?.uid : isAdmin ? params.uid : undefined;
   const { members } = useMembers(!self);
   const { loading, sessions } = useBenchmarkSessions(uid);

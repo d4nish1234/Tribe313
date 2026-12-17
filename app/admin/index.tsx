@@ -25,6 +25,11 @@ export default function Admin() {
           subtitle="Who can use Benchmark and Challenge"
           onPress={() => router.push('/admin/access')}
         />
+        <CardRow
+          title="Activity"
+          subtitle="Who has used the app in the last 4 weeks"
+          onPress={() => router.push('/admin/activity')}
+        />
       </CardBox>
     </ScrollView>
   );

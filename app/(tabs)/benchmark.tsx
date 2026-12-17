@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import { Redirect, router } from 'expo-router';
 import { useAccess } from '@/src/hooks/useAccess';
+import { useMarkSeen } from '@/src/activity/track';
 import { AppButton } from '@/src/components/AppButton';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { latestVersion, getVersion } from '@/src/benchmark/registry';
@@ -32,6 +33,7 @@ function BenchmarkHome() {
   const { firebaseUser } = useAuth();
   const explain = useExplain();
   const { loading, sessions } = useBenchmarkSessions(firebaseUser?.uid);
+  useMarkSeen('benchmark');
 
   const latest = useMemo(() => knownSessions(sessions)[0] ?? null, [sessions]);
   const latestScore = latest ? scoreSession(latest) : null;

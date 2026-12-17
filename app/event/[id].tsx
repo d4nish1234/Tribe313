@@ -13,6 +13,7 @@ import { eventHasPassed } from "@/src/lib/events";
 import { useMembers } from "@/src/hooks/useMembers";
 import { useRides } from "@/src/hooks/useRides";
 import { useRsvps } from "@/src/hooks/useRsvps";
+import { useMarkSeen } from "@/src/activity/track";
 import type { RsvpStatus } from "@/src/types";
 import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
@@ -64,6 +65,8 @@ export default function EventDetail() {
   const { rides } = useRides(id);
   const { members } = useMembers();
   const { locations: carpoolLocations } = useCarpoolLocations();
+  // The run's screen is where carpool lives, so opening it counts as carpool.
+  useMarkSeen('carpool');
   // Admins only: whether a recurring date's series still exists decides where Edit goes.
   const { series, loading: seriesLoading } = useEventSeries(isAdmin ? event?.seriesId : undefined);
   const now = useNow();

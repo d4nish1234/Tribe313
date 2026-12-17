@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.purgeUserData = purgeUserData;
 const firestore_1 = require("firebase-admin/firestore");
 const admin_1 = require("../lib/admin");
+const activity_1 = require("../shared/activity");
 /**
  * Removes everything a member left in Firestore outside their `users/{uid}`
  * doc, so deleting an account deletes its data (App Store 5.1.1(v), Play's
@@ -25,6 +26,11 @@ async function purgeUserData(uid) {
     // Their reps in every challenge (about one a month, so a short loop).
     const challenges = await admin_1.db.collection('challenges').select().get();
     await Promise.all(challenges.docs.map((c) => c.ref.collection('entries').doc(uid).delete()));
+    // Their days on the coach's Activity screen (`activity/{date}`, src/lib/activity.ts).
+    for (const f of activity_1.FEATURES) {
+        const days = await admin_1.db.collection('activity').where(`${f}.${uid}`, '==', true).get();
+        await Promise.all(days.docs.map((d) => d.ref.update({ [`${f}.${uid}`]: firestore_1.FieldValue.delete() })));
+    }
     // Per-event queries rather than collection-group ones: those need a
     // collection-group index on requesterUid/driverUid, which we don't have.
     const events = await admin_1.db.collection('events').select().get();
