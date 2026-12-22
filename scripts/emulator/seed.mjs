@@ -15,7 +15,9 @@
  *   pending@example.com  waiting for approval
  *
  * Also a push-ups and squats challenge that started 10 days ago (member a
- * little behind, so the dial shows catch-up) and a lunges one set up after it.
+ * little behind, so the dial shows catch-up), a lunges one set up after it,
+ * and two past ones for the final boards: a three-exercise one the coach
+ * finished and the member half did, and an older one only the coach logged.
  */
 
 import challengeMaths from '../../functions/lib/shared/challenge.js';
@@ -111,7 +113,9 @@ function user(uid, email, firstName, lastName, { status, isAdmin, agreed = false
     attendedEventIds: [],
     missedEventCount: 0,
     ...(agreed ? { termsVersion: 1, termsAcceptedAt: new Date(), adultConfirmed: true } : {}),
-    createdAt: new Date(),
+    // Joined months ago, so the past challenges' boards count them (nobody who
+    // joined after a challenge ended is listed under "Didn't log any reps").
+    createdAt: new Date(Date.now() - 150 * 86_400_000),
     updatedAt: new Date(),
   });
 }
@@ -218,24 +222,43 @@ async function main() {
   await put('challenges/seed-now', now);
   const nextStart = addDays(end, 8);
   await put('challenges/seed-next', challenge('', nextStart, addDays(nextStart, 20), [[null, 'Lunges', 500]]));
-  // The coach kept up every day before today; the member skipped every third workout.
-  const entry = async (uid, name, skipEvery) => {
+  // Logs each workout day's plan from the start up to (not including) `until`,
+  // skipping every `skipEvery`th workout (0: none).
+  const entry = async (id, c, uid, name, skipEvery, until) => {
     const days = {};
     const totals = {};
-    now.exercises.forEach((x, ex) => {
+    c.exercises.forEach((x, ex) => {
       const byDay = {};
       let n = 0;
-      for (let i = 0; addDays(start, i) < today; i++) {
+      for (let i = 0; addDays(c.start, i) < until && addDays(c.start, i) <= c.end; i++) {
         const t = x.targets[i];
-        if (t > 0 && !(skipEvery && ++n % skipEvery === 0)) byDay[addDays(start, i)] = t;
+        if (t > 0 && !(skipEvery && ++n % skipEvery === 0)) byDay[addDays(c.start, i)] = t;
       }
       days[String(ex)] = byDay;
       totals[String(ex)] = Object.values(byDay).reduce((a, b) => a + b, 0);
     });
-    await put(`challenges/seed-now/entries/${uid}`, { uid, name, totals, days, reachedAt: new Date(), updatedAt: new Date() });
+    await put(`challenges/${id}/entries/${uid}`, { uid, name, totals, days, reachedAt: new Date(), updatedAt: new Date() });
   };
-  await entry(coach, 'Coach T.', 0);
-  await entry(member, 'Member T.', 3);
+  // The coach kept up every day before today; the member skipped every third workout.
+  await entry('seed-now', now, coach, 'Coach T.', 0, today);
+  await entry('seed-now', now, member, 'Member T.', 3, today);
+
+  // Two past ones, before the current challenge, for the coach's final boards.
+  const lastStart = addDays(start, -40);
+  const last = challenge('Fall challenge', lastStart, addDays(lastStart, 27), [
+    ['push-up', 'Push-ups', 500],
+    ['forward-lunge', 'Lunges', 400],
+    ['bicycle-crunch', 'Bicycle crunches', 600],
+  ]);
+  await put('challenges/seed-past', last);
+  await entry('seed-past', last, coach, 'Coach T.', 0, addDays(last.end, 1));
+  await entry('seed-past', last, member, 'Member T.', 2, addDays(last.end, 1));
+
+  const olderStart = addDays(lastStart, -35);
+  const older = challenge('', olderStart, addDays(olderStart, 20), [['wall-sit', 'Wall sit (seconds)', 1200]]);
+  await put('challenges/seed-older', older);
+  // The coach stopped two weeks in; the member never logged (under "Didn't log any reps").
+  await entry('seed-older', older, coach, 'Coach T.', 0, addDays(olderStart, 14));
 
   console.log(`Seeded ${PROJECT}. Sign in with coach@example.com, member@example.com or pending@example.com, password ${PASSWORD}.`);
 }
