@@ -13,6 +13,7 @@ import {
   challengeTitle,
   notStarted,
   rankChallenge,
+  repsLines,
   togetherTotals,
   totalsOf,
   whenIs,
@@ -31,8 +32,22 @@ const MEDALS = ['🥇', '🥈', '🥉'];
  * all of it). Everyone who hasn't logged a rep yet is listed under it by name,
  * without a place. Only approved members with the Challenge switch on who aren't
  * demo accounts, and nobody whose leaderboard row is `hidden`.
+ *
+ * `showReps` (the coach's challenge screen only): each row also lists that
+ * member's reps per exercise, so a past challenge keeps a final record of who
+ * did what. Members' boards show the per cent only.
  */
-export function ChallengeBoard({ challenge: c, today, rotate }: { challenge: Challenge; today: string; rotate: boolean }) {
+export function ChallengeBoard({
+  challenge: c,
+  today,
+  rotate,
+  showReps = false,
+}: {
+  challenge: Challenge;
+  today: string;
+  rotate: boolean;
+  showReps?: boolean;
+}) {
   const { firebaseUser } = useAuth();
   const uid = firebaseUser?.uid;
   const { loading, entries } = useEntries(c.id);
@@ -104,6 +119,9 @@ export function ChallengeBoard({ challenge: c, today, rotate }: { challenge: Cha
                     </Text>
                   }
                   title={mine ? `${r.entry.name} (you)` : r.entry.name}
+                  subtitle={
+                    showReps ? <Text style={styles.reps}>{repsLines(c, totalsOf(c, r.entry)).join('\n')}</Text> : undefined
+                  }
                   right={
                     <View style={styles.right}>
                       {r.onTrack ? <Text style={styles.tag}>{past ? 'Finished' : 'On track'}</Text> : null}
@@ -157,6 +175,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
   },
+  reps: { color: B.muted, fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] },
   zero: { fontSize: 17, color: B.muted, fontVariant: ['tabular-nums'], minWidth: 48, textAlign: 'right' },
   total: { fontSize: 17, fontWeight: '700', color: B.text, fontVariant: ['tabular-nums'], minWidth: 48, textAlign: 'right' },
 });

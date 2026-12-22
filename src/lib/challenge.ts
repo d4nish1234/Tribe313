@@ -211,6 +211,14 @@ export function progressOf(c: Pick<Challenge, 'exercises'>, totals: readonly num
   return sum / c.exercises.length;
 }
 
+/**
+ * Each exercise's reps against its goal, one line each, for the coach's board:
+ * "Push-ups: 1,200 of 1,500".
+ */
+export function repsLines(c: Pick<Challenge, 'exercises'>, totals: readonly number[]): string[] {
+  return c.exercises.map((x, i) => `${x.name}: ${(totals[i] ?? 0).toLocaleString('en-CA')} of ${x.goal.toLocaleString('en-CA')}`);
+}
+
 /** 0.4375 → 44: whole per cent, and never 100 until it really is. */
 export function percent(fraction: number): number {
   const p = Math.round(fraction * 100);

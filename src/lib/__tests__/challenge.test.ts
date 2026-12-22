@@ -28,6 +28,7 @@ import {
   planTargets,
   plannedBy,
   progressOf,
+  repsLines,
   rangeLabel,
   rankChallenge,
   togetherTotals,
@@ -230,6 +231,11 @@ describe('progress and the board', () => {
     expect(percent(0.996)).toBe(99);
     expect(percent(1)).toBe(100);
     expect(percent(0.4375)).toBe(44);
+  });
+
+  it('lists each exercise’s reps against its goal for coaches', () => {
+    expect(repsLines(c, [450, 1200])).toEqual(['Push-ups: 450 of 600', 'Squats: 1,200 of 800']);
+    expect(repsLines(c, [])).toEqual(['Push-ups: 0 of 600', 'Squats: 0 of 800']);
   });
 
   it('reads totals per exercise', () => {

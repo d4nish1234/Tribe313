@@ -146,7 +146,7 @@ function Details({ challenge: c, today }: { challenge: Challenge; today: string 
       <SectionHeader title="The plan" />
       <PlanPreview start={c.start} exercises={c.exercises} />
       <SectionHeader title="Board" />
-      <ChallengeBoard challenge={c} today={today} rotate={false} />
+      <ChallengeBoard challenge={c} today={today} rotate={false} showReps />
       {running ? (
         <>
           {error ? <HelperText type="error">{error}</HelperText> : null}
