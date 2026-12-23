@@ -3,11 +3,12 @@
 // re-exports it) and the Cloud Functions. No imports, so both sides can use it
 // as is. Dates are Toronto calendar dates, 'YYYY-MM-DD'.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.weekdayOf = exports.lengthOf = exports.daysBetween = exports.addDays = exports.isDate = exports.MAX_EXERCISES = exports.MAX_DAYS = exports.MIN_DAYS = exports.DEFAULT_REST_DAYS = exports.PART_WEIGHTS = void 0;
+exports.NUDGE_EVERY = exports.NUDGE_DAILY_GAP = exports.weekdayOf = exports.lengthOf = exports.daysBetween = exports.addDays = exports.isDate = exports.MAX_EXERCISES = exports.MAX_DAYS = exports.MIN_DAYS = exports.DEFAULT_REST_DAYS = exports.PART_WEIGHTS = void 0;
 exports.planTargets = planTargets;
 exports.namesLine = namesLine;
 exports.shortDate = shortDate;
 exports.rangeLabel = rangeLabel;
+exports.nudgeFor = nudgeFor;
 /**
  * How hard each quarter of a challenge is, relative to the others: the first
  * two start easy, the third is the big one, the last eases off. The challenge
@@ -94,5 +95,64 @@ function rangeLabel(start, end) {
     if (start.slice(0, 7) === end.slice(0, 7))
         return `${Number(start.slice(8))} – ${shortDate(end)}`;
     return `${shortDate(start)} – ${shortDate(end)}`;
+}
+/** Daily nudges stop after this many missed workout days; then one every `NUDGE_EVERY`. */
+exports.NUDGE_DAILY_GAP = 2;
+exports.NUDGE_EVERY = 3;
+/**
+ * The 7 pm "do today's reps" push for one member, or null for none. One a day
+ * at most, and none on a rest day, once they've logged anything today, or
+ * outside the challenge. Someone who has gone quiet hears from us less: every
+ * day while they've missed up to two workout days, then every third missed
+ * workout day (the last day of the challenge always gets one). `days` is the entry's reps per exercise and date.
+ */
+function nudgeFor(c, days, today) {
+    if (today < c.start || today > c.end)
+        return null;
+    const idx = (0, exports.daysBetween)(c.start, today);
+    const planOn = (i) => c.exercises.reduce((a, x) => a + (Number(x.targets[i]) || 0), 0);
+    if (planOn(idx) <= 0)
+        return null;
+    const loggedOn = (date) => c.exercises.some((_, ex) => (Number(days?.[String(ex)]?.[date]) || 0) > 0);
+    if (loggedOn(today))
+        return null;
+    // Workout days missed since they last logged anything (or since the start).
+    let missed = 0;
+    let started = false;
+    for (let i = idx - 1; i >= 0; i--) {
+        if (loggedOn((0, exports.addDays)(c.start, i))) {
+            started = true;
+            break;
+        }
+        if (planOn(i) > 0)
+            missed++;
+    }
+    const lastDay = today === c.end;
+    if (!lastDay && missed > exports.NUDGE_DAILY_GAP && missed % exports.NUDGE_EVERY !== 0)
+        return null;
+    // Workout days in a row up to yesterday; rest days don't break it.
+    let streak = 0;
+    for (let i = idx - 1; i >= 0; i--) {
+        if (planOn(i) <= 0)
+            continue;
+        if (!loggedOn((0, exports.addDays)(c.start, i)))
+            break;
+        streak++;
+    }
+    const parts = c.exercises
+        .map((x) => ({ n: Number(x.targets[idx]) || 0, name: x.name.toLowerCase() }))
+        .filter((p) => p.n > 0)
+        .map((p) => `${p.n.toLocaleString('en-CA')} ${p.name}`);
+    const plan = parts.length <= 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+    const title = c.name.trim() || namesLine(c.exercises.map((x) => x.name)) || 'Challenge';
+    if (lastDay)
+        return { title: `Last day of ${title}`, body: `Today: ${plan}. Finish strong.` };
+    if (streak >= 2)
+        return { title: 'Keep your streak going 🔥', body: `${streak} workout days in a row. Today: ${plan}.` };
+    if (!started)
+        return { title: `${title} is on`, body: `Today's plan: ${plan}. A few minutes is enough to start.` };
+    if (missed > 0)
+        return { title: 'Pick it back up today', body: `Today's plan: ${plan}. Missed days can be caught up a bit at a time.` };
+    return { title: "Today's reps", body: `${plan} on the plan today.` };
 }
 //# sourceMappingURL=challenge.js.map

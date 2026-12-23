@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.challengeReminder = exports.challengeStart = void 0;
+exports.challengeNudge = exports.challengeReminder = exports.challengeStart = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const firestore_1 = require("firebase-admin/firestore");
 const admin_1 = require("../lib/admin");
@@ -69,5 +69,53 @@ exports.challengeReminder = (0, scheduler_1.onSchedule)({ schedule: '0 9 * * *',
         body: `The current one ends on ${(0, challenge_1.shortDate)(current.get('end'))}. Set up the next one: ☰ › Challenges.`,
         data: { type: 'challengeSetup' },
     });
+});
+/**
+ * 7 pm every day while a challenge is on: a nudge to each member who hasn't
+ * logged anything today, with today's plan. Who gets one and what it says is
+ * `nudgeFor` (shared/challenge.ts): never on rest days, and less often for
+ * anyone who's gone quiet. `nudgeSentOn`, claimed in a transaction, stops a
+ * second run on the same day from sending them again.
+ */
+exports.challengeNudge = (0, scheduler_1.onSchedule)({ schedule: '0 19 * * *', timeZone: recurrence_1.TIME_ZONE }, async () => {
+    const today = (0, recurrence_1.dateIn)(Date.now());
+    const found = await admin_1.db.collection('challenges').where('end', '>=', today).get();
+    const current = found.docs.find((d) => d.get('start') <= today);
+    if (!current)
+        return;
+    const data = await admin_1.db.runTransaction(async (tx) => {
+        const snap = await tx.get(current.ref);
+        if (!snap.exists || snap.get('nudgeSentOn') === today)
+            return null;
+        tx.update(current.ref, { nudgeSentOn: today });
+        return snap.data();
+    });
+    if (!data)
+        return;
+    const challenge = {
+        name: String(data.name ?? ''),
+        start: String(data.start),
+        end: String(data.end),
+        exercises: (Array.isArray(data.exercises) ? data.exercises : []).map((x) => ({
+            name: String(x?.name ?? ''),
+            targets: Array.isArray(x?.targets) ? x.targets.map(Number) : [],
+        })),
+    };
+    const [targets, entries] = await Promise.all([(0, push_1.targetsForChallenge)(), current.ref.collection('entries').get()]);
+    const daysByUid = new Map(entries.docs.map((d) => [d.id, d.get('days')]));
+    // Same words go out together, so group by message.
+    const groups = new Map();
+    for (const t of targets) {
+        const msg = (0, challenge_1.nudgeFor)(challenge, daysByUid.get(t.uid), today);
+        if (!msg)
+            continue;
+        const key = `${msg.title}\n${msg.body}`;
+        const g = groups.get(key) ?? { ...msg, targets: [] };
+        g.targets.push(t);
+        groups.set(key, g);
+    }
+    for (const g of groups.values()) {
+        await (0, push_1.sendPushes)(g.targets, { title: g.title, body: g.body, data: { type: 'challenge', id: current.id } });
+    }
 });
 //# sourceMappingURL=schedule.js.map
