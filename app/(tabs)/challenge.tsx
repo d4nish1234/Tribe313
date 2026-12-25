@@ -9,6 +9,7 @@ import { useAccess } from '@/src/hooks/useAccess';
 import { useMarkSeen } from '@/src/activity/track';
 import { useFirstTimeGuide } from '@/src/guides/useFirstTimeGuide';
 import { cardStyles } from '@/src/components/Cards';
+import { NotificationsNotice } from '@/src/components/NotificationsNotice';
 import { B } from '@/src/benchmark/theme';
 import { useChallengeNow } from '@/src/challenge/context';
 import { logDay } from '@/src/challenge/data';
@@ -86,6 +87,7 @@ export default function ChallengeTab() {
   const pick = Math.min(ex, c.exercises.length - 1);
   return (
     <View style={{ flex: 1, backgroundColor: B.background }}>
+      <NotificationsNotice />
       <Pills challenge={c} entry={now.entry} today={now.today} selected={pick} onSelect={setEx} />
       {/* Keyed by the day and exercise, so the dial starts from that count; leaving saves what's pending. */}
       <Today key={`${now.today}/${pick}`} today={now.today} challenge={c} ex={pick} entry={now.entry} uid={uid} />
