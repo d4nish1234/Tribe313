@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "scripts": {
     "emulators": "JAVA_HOME=$(/usr/libexec/java_home -v 21+) firebase --config firebase.emulators.json emulators:start --only auth,firestore,functions --project demo-tribe313",
-    "seed": "node scripts/emulator/seed.mjs",
-    "start": "EXPO_PUBLIC_USE_EMULATORS=1 expo start --clear --port 8081",
+    "emulators:seed": "node scripts/emulator/seed.mjs",
+    "start:local": "EXPO_PUBLIC_USE_EMULATORS=1 expo start --clear --port 8081",
     "start:prod": "EXPO_PUBLIC_USE_EMULATORS=0 expo start --clear --port 8081",
     "android": "expo run:android --port 8081",
     "ios": "expo run:ios --port 8081",

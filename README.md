@@ -85,7 +85,7 @@ eas build --profile development --platform android
 npm run start:prod
 ```
 
-`npm run start:prod` (and plain `npx expo start`, `npm run ios` or `npm run android`) talks to the **live** Firebase project. `npm run start` uses the local emulators below, so you can try changes without touching real data.
+`npm run start:prod` (and plain `npx expo start`, `npm run ios` or `npm run android`) talks to the **live** Firebase project. `npm run start:local` uses the local emulators below, so you can try changes without touching real data.
 
 ### Test locally with the emulators
 
@@ -98,10 +98,10 @@ Needs the global `firebase` CLI and Java.
 npm run emulators
 
 # 2. Add test accounts and sample benchmarks (terminal 2, once step 1 says "All emulators ready")
-npm run seed
+npm run emulators:seed
 
 # 3. Start the app pointed at the emulators (terminal 2)
-npm run start
+npm run start:local
 ```
 
 4. In the app, **sign out** of any real account first (the emulator doesn't know it), then sign in with one of the seeded accounts. The password for all of them is `demo1234`:
@@ -115,19 +115,19 @@ npm run start
 Good to know:
 
 - **Ports:** Auth on 9099, Firestore on 8181, Functions on 5001, and the Emulator UI (to browse the data) at http://127.0.0.1:4010. They're set in [`firebase.emulators.json`](firebase.emulators.json), separate from `firebase.json`. Metro is on 8081. ilmTrack (Metro 8082) and Cousin Crew (Metro 8084) use other ports, so all three can run at once.
-- **Reset:** the data is wiped each time the emulators stop. Run `npm run seed` again after restarting. It's safe to re-run at any time. To wipe without restarting:
+- **Reset:** the data is wiped each time the emulators stop. Run `npm run emulators:seed` again after restarting. It's safe to re-run at any time. To wipe without restarting:
   ```bash
   curl -X DELETE "http://127.0.0.1:8181/emulator/v1/projects/demo-tribe313/databases/(default)/documents"
   curl -X DELETE "http://127.0.0.1:9099/emulator/v1/projects/demo-tribe313/accounts"
-  npm run seed
+  npm run emulators:seed
   ```
   The accounts get new IDs, so each one sees onboarding again (that flag is kept on the phone, per account).
 - **Rules:** the emulator reads `firestore.rules` directly and reloads it when it changes.
 - **Functions:** the emulator runs the compiled code in `functions/lib`. After editing `functions/src`, run `npm --prefix functions run build` and the emulator reloads it. Approving, promoting, deactivating, reinstating, deleting an account, new sign-ups and the push triggers all work. Pushes go nowhere, because simulators don't have push tokens.
-- **Real phone:** the iOS simulator and Android emulator find the Mac on their own. On a physical phone, also set your Mac's IP: `EXPO_PUBLIC_EMULATOR_HOST=192.168.x.x npm run start`.
+- **Real phone:** the iOS simulator and Android emulator find the Mac on their own. On a physical phone, also set your Mac's IP: `EXPO_PUBLIC_EMULATOR_HOST=192.168.x.x npm run start:local`.
 - **Not covered:** address lookup and directions need the Google Maps key, which only exists in the live project, so they fail locally. Scheduled functions (the 6 pm reminders) don't run on the emulator.
 - **Back to live:** stop Expo and run `npm run start:prod`. Sign out first when switching either way: a sign-in from one doesn't exist in the other, and you'll see "auth/invalid-refresh-token".
-- **`--clear`:** `start` and `start:prod` both clear Metro's cache, because the `EXPO_PUBLIC_` setting is baked into the bundle.
+- **`--clear`:** `start:local` and `start:prod` both clear Metro's cache, because the `EXPO_PUBLIC_` setting is baked into the bundle.
 
 ### Build in the cloud (EAS)
 
