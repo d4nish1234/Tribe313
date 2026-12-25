@@ -3,8 +3,8 @@
  * Fills the local Auth and Firestore emulators with test accounts and
  * benchmarks, so the app can be tried end to end without touching live data.
  *
- *   npm run emulators        (in one terminal)
- *   npm run emulators:seed   (in another, once they're up)
+ *   npm run emulators   (in one terminal)
+ *   npm run seed        (in another, once they're up)
  *
  * Safe to run again: it overwrites the same documents. Everything goes to the
  * `demo-tribe313` project, which Firebase never connects to real resources.
