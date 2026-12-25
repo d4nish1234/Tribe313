@@ -61,7 +61,14 @@ service cloud.firestore {
              .hasOnly(['firstName', 'lastName', 'phone', 'address', 'addressGeo',
                        'carpoolAddress', 'carpoolAddressGeo',
                        'notificationsEnabled', 'shareLocation', 'updatedAt',
-                       'emailVerified', 'termsVersion', 'termsAcceptedAt', 'adultConfirmed'])
+                       'emailVerified', 'termsVersion', 'termsAcceptedAt', 'adultConfirmed',
+                       'expoPushToken'])
+        // The phone's push token (usePushRegistration): a short string, or
+        // null. Without it members' tokens were refused and they got no pushes.
+        && (!('expoPushToken' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.expoPushToken == null
+            || (request.resource.data.expoPushToken is string
+                && request.resource.data.expoPushToken.size() <= 200))
         && (!('emailVerified' in request.resource.data.diff(resource.data).affectedKeys())
             || request.resource.data.emailVerified == true)
         // Agreeing to the waiver (src/lib/terms.ts): all three fields together,

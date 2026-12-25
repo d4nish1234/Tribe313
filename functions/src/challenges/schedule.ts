@@ -99,7 +99,11 @@ export const challengeNudge = onSchedule({ schedule: '0 19 * * *', timeZone: TIM
 
   // Same words go out together, so group by message.
   const groups = new Map<string, { title: string; body: string; targets: typeof targets }>();
+  const phones = new Set<string>();
   for (const t of targets) {
+    // One nudge per phone, even if its token is on two accounts.
+    if (phones.has(t.token)) continue;
+    phones.add(t.token);
     const msg = nudgeFor(challenge, daysByUid.get(t.uid), today);
     if (!msg) continue;
     const key = `${msg.title}\n${msg.body}`;

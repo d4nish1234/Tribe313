@@ -9,9 +9,16 @@ const expo_server_sdk_1 = require("expo-server-sdk");
 const admin_1 = require("./lib/admin");
 const expo = new expo_server_sdk_1.Expo();
 async function sendPushes(targets, payload) {
-    const messages = targets
-        .filter((t) => expo_server_sdk_1.Expo.isExpoPushToken(t.token))
-        .map((t) => ({
+    // One push per phone, even if its token is on two accounts. `targets` is
+    // replaced so its order matches the tickets for the cleanup below.
+    const seen = new Set();
+    targets = targets.filter((t) => {
+        if (!expo_server_sdk_1.Expo.isExpoPushToken(t.token) || seen.has(t.token))
+            return false;
+        seen.add(t.token);
+        return true;
+    });
+    const messages = targets.map((t) => ({
         to: t.token,
         sound: 'default',
         title: payload.title,

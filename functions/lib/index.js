@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.onChallengeDelete = exports.challengeNudge = exports.challengeReminder = exports.challengeStart = exports.readWorkout = exports.getDirections = exports.geocodeAddress = exports.onRsvpWrite = exports.onRideAccept = exports.onRideRequest = exports.remindTomorrow = exports.extendSeries = exports.onSeriesWrite = exports.onEventCreate = exports.selfDeleteAccount = exports.reinstateUser = exports.deactivateUser = exports.onUserStatusChange = exports.onUserPending = exports.approveUser = exports.demoteAdmin = exports.promoteAdmin = exports.onUserCreate = void 0;
+exports.onChallengeDelete = exports.challengeNudge = exports.challengeReminder = exports.challengeStart = exports.readWorkout = exports.getDirections = exports.geocodeAddress = exports.onRsvpWrite = exports.onRideAccept = exports.onRideRequest = exports.remindTomorrow = exports.extendSeries = exports.onSeriesWrite = exports.onEventCreate = exports.onPushTokenChange = exports.selfDeleteAccount = exports.reinstateUser = exports.deactivateUser = exports.onUserStatusChange = exports.onUserPending = exports.approveUser = exports.demoteAdmin = exports.promoteAdmin = exports.onUserCreate = void 0;
 const v2_1 = require("firebase-functions/v2");
 (0, v2_1.setGlobalOptions)({ region: 'us-central1', maxInstances: 10 });
 var onUserCreate_1 = require("./auth/onUserCreate");
@@ -20,6 +20,8 @@ var reinstate_1 = require("./users/reinstate");
 Object.defineProperty(exports, "reinstateUser", { enumerable: true, get: function () { return reinstate_1.reinstateUser; } });
 var selfDelete_1 = require("./users/selfDelete");
 Object.defineProperty(exports, "selfDeleteAccount", { enumerable: true, get: function () { return selfDelete_1.selfDeleteAccount; } });
+var onTokenChange_1 = require("./users/onTokenChange");
+Object.defineProperty(exports, "onPushTokenChange", { enumerable: true, get: function () { return onTokenChange_1.onPushTokenChange; } });
 var onEventCreate_1 = require("./events/onEventCreate");
 Object.defineProperty(exports, "onEventCreate", { enumerable: true, get: function () { return onEventCreate_1.onEventCreate; } });
 var series_1 = require("./events/series");

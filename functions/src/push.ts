@@ -9,15 +9,21 @@ export async function sendPushes(
   targets: PushTarget[],
   payload: { title: string; body: string; data?: Record<string, unknown> },
 ): Promise<void> {
-  const messages: ExpoPushMessage[] = targets
-    .filter((t) => Expo.isExpoPushToken(t.token))
-    .map((t) => ({
-      to: t.token,
-      sound: 'default',
-      title: payload.title,
-      body: payload.body,
-      data: payload.data ?? {},
-    }));
+  // One push per phone, even if its token is on two accounts. `targets` is
+  // replaced so its order matches the tickets for the cleanup below.
+  const seen = new Set<string>();
+  targets = targets.filter((t) => {
+    if (!Expo.isExpoPushToken(t.token) || seen.has(t.token)) return false;
+    seen.add(t.token);
+    return true;
+  });
+  const messages: ExpoPushMessage[] = targets.map((t) => ({
+    to: t.token,
+    sound: 'default',
+    title: payload.title,
+    body: payload.body,
+    data: payload.data ?? {},
+  }));
 
   const chunks = expo.chunkPushNotifications(messages);
   const tickets: ExpoPushTicket[] = [];

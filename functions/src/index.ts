@@ -10,6 +10,7 @@ export { onUserPending, onUserStatusChange } from './approvals/onPendingUser';
 export { deactivateUser } from './users/deactivate';
 export { reinstateUser } from './users/reinstate';
 export { selfDeleteAccount } from './users/selfDelete';
+export { onPushTokenChange } from './users/onTokenChange';
 export { onEventCreate } from './events/onEventCreate';
 export { onSeriesWrite, extendSeries } from './events/series';
 export { remindTomorrow } from './events/reminders';
