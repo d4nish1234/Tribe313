@@ -127,7 +127,7 @@ Good to know:
 - **Real phone:** the iOS simulator and Android emulator find the Mac on their own. On a physical phone, also set your Mac's IP: `EXPO_PUBLIC_EMULATOR_HOST=192.168.x.x npm run start`.
 - **Not covered:** address lookup and directions need the Google Maps key, which only exists in the live project, so they fail locally. Scheduled functions (the 6 pm reminders) don't run on the emulator.
 - **Back to live:** stop Expo and run `npm run start:prod`. Sign out first when switching either way: a sign-in from one doesn't exist in the other, and you'll see "auth/invalid-refresh-token".
-- **`--clear`:** `start:local` clears Metro's cache, because the `EXPO_PUBLIC_` setting is baked into the bundle. If `npm run start` still talks to the emulators afterwards, run `npx expo start --clear` once.
+- **`--clear`:** `start` and `start:prod` both clear Metro's cache, because the `EXPO_PUBLIC_` setting is baked into the bundle.
 
 ### Build in the cloud (EAS)
 

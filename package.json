@@ -7,8 +7,6 @@
     "seed": "node scripts/emulator/seed.mjs",
     "start": "EXPO_PUBLIC_USE_EMULATORS=1 expo start --clear --port 8081",
     "start:prod": "EXPO_PUBLIC_USE_EMULATORS=0 expo start --clear --port 8081",
-    "start:local": "npm run start --",
-    "emulators:seed": "npm run seed --",
     "android": "expo run:android --port 8081",
     "ios": "expo run:ios --port 8081",
     "web": "expo start --web --port 8081",
