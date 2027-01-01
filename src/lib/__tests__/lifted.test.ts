@@ -97,7 +97,7 @@ describe('the card', () => {
     expect(liftedCard([pushUps], [500], 180)).toEqual({
       image: 'pickup',
       title: 'You did all 500 push-ups.',
-      weight: 'That’s about 12 pickup trucks.',
+      weight: 'You lifted the weight of about 12 pickup trucks.',
       joke: 'You should have just filled up the gas and driven them.',
     });
   });
@@ -105,7 +105,7 @@ describe('the card', () => {
   it('adds up several exercises and never counts past the goal', () => {
     const card = liftedCard([pushUps, squats], [600, 800], 180)!;
     expect(card.title).toBe('You did all 500 push-ups and 800 squats.');
-    expect(card.weight).toMatch(/^Altogether, that’s about /);
+    expect(card.weight).toMatch(/^Altogether, you lifted the weight of about /);
   });
 
   it('stays upbeat when the challenge ended short', () => {

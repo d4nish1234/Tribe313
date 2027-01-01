@@ -53,22 +53,22 @@ export function LiftedCard({ card, typical, heading }: { card: Card; typical: bo
       {card.weight ? (
         <Text style={styles.note}>
           {typical
-            ? 'Rough maths, using a typical bodyweight.'
-            : 'Rough maths, using your bodyweight from your last benchmark.'}
+            ? 'Each rep lifts part of your bodyweight. Rough maths, using a typical bodyweight.'
+            : 'Each rep lifts part of your bodyweight. Rough maths, using your bodyweight from your last benchmark.'}
         </Text>
       ) : null}
     </View>
   );
 }
 
-/** "So far: about 6 cows", with a small picture. Nothing until there's a latte's worth. */
+/** "So far, you’ve lifted the weight of about 6 cows", with a small picture. Nothing until there's a latte's worth. */
 export function SoFar({ lb }: { lb: number }) {
   const c = compare(lb);
   if (!c) return null;
   return (
-    <View style={styles.soFar} accessible accessibilityLabel={`So far, ${c.text}`}>
+    <View style={styles.soFar} accessible accessibilityLabel={`So far, you’ve lifted the weight of ${c.text}`}>
       <Image source={liftedImage(c.object.id)} style={styles.soFarImage} contentFit="contain" accessible={false} />
-      <Text style={styles.soFarText}>So far: {c.text}</Text>
+      <Text style={styles.soFarText}>So far, you’ve lifted the weight of {c.text}</Text>
     </View>
   );
 }

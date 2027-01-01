@@ -202,7 +202,7 @@ export interface LiftedCard {
   image: string;
   /** "You did all 500 push-ups." */
   title: string;
-  /** "That’s about 12 pickup trucks." Null when nothing counted a weight. */
+  /** "You lifted the weight of about 12 pickup trucks." Null when nothing counted a weight. */
   weight: string | null;
   joke: string;
 }
@@ -230,7 +230,7 @@ export function liftedCard(
   const c = compare(movedLb(exercises, reps, bodyweight));
   if (c) {
     const counted = exercises.filter((x, i) => reps[i] > 0 && shareOf(x) > 0).length;
-    const weight = counted > 1 ? `Altogether, that’s ${c.text}.` : `That’s ${c.text}.`;
+    const weight = `${counted > 1 ? 'Altogether, you' : 'You'} lifted the weight of ${c.text}.`;
     return { image: c.object.id, title, weight, joke: c.object.joke };
   }
   const most = reps.indexOf(Math.max(...reps));
