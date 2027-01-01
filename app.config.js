@@ -30,6 +30,10 @@ export default {
     },
     android: {
       package: IS_DEV ? "com.tribe313.app.dev" : "com.tribe313.app",
+      // Firebase's Android config, which Android needs for push tokens (FCM).
+      // Not in git (the repo is public): EAS builds get it from the
+      // GOOGLE_SERVICES_JSON file variable, local ones from ./google-services.json.
+      googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
       adaptiveIcon: {
         backgroundColor: "#1F3D2B",
         // Same artwork, shrunk so Android's round/squircle masks don't clip the 3s.

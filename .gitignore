@@ -52,3 +52,6 @@ app-example
 
 # Local store builds (.ipa / .aab)
 /builds/
+
+# Firebase Android config (EAS file variable GOOGLE_SERVICES_JSON)
+google-services.json
