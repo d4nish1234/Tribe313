@@ -101,11 +101,13 @@ export const challengeNudge = onSchedule({ schedule: '0 19 * * *', timeZone: TIM
   const groups = new Map<string, { title: string; body: string; targets: typeof targets }>();
   const phones = new Set<string>();
   for (const t of targets) {
-    // One nudge per phone, even if its token is on two accounts.
+    // One nudge per phone, even if its token is on two accounts. A phone only
+    // counts once one of its accounts gets a nudge, so an account that's gone
+    // quiet doesn't stop the other one's.
     if (phones.has(t.token)) continue;
-    phones.add(t.token);
     const msg = nudgeFor(challenge, daysByUid.get(t.uid), today);
     if (!msg) continue;
+    phones.add(t.token);
     const key = `${msg.title}\n${msg.body}`;
     const g = groups.get(key) ?? { ...msg, targets: [] };
     g.targets.push(t);

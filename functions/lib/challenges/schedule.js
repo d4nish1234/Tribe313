@@ -107,13 +107,15 @@ exports.challengeNudge = (0, scheduler_1.onSchedule)({ schedule: '0 19 * * *', t
     const groups = new Map();
     const phones = new Set();
     for (const t of targets) {
-        // One nudge per phone, even if its token is on two accounts.
+        // One nudge per phone, even if its token is on two accounts. A phone only
+        // counts once one of its accounts gets a nudge, so an account that's gone
+        // quiet doesn't stop the other one's.
         if (phones.has(t.token))
             continue;
-        phones.add(t.token);
         const msg = (0, challenge_1.nudgeFor)(challenge, daysByUid.get(t.uid), today);
         if (!msg)
             continue;
+        phones.add(t.token);
         const key = `${msg.title}\n${msg.body}`;
         const g = groups.get(key) ?? { ...msg, targets: [] };
         g.targets.push(t);
