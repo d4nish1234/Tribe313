@@ -321,9 +321,9 @@ describe('today', () => {
 });
 
 describe('the dial', () => {
-  it('turns 20 reps a turn, between 0 and the limit', () => {
-    expect(dialValue(0, 360, 45)).toBe(20);
-    expect(dialValue(0, 17, 45)).toBe(0);
+  it('turns 10 reps a turn, between 0 and the limit', () => {
+    expect(dialValue(0, 360, 45)).toBe(10);
+    expect(dialValue(0, 35, 45)).toBe(0);
     expect(dialValue(40, 720, 45)).toBe(45);
     expect(dialValue(5, -720, 45)).toBe(0);
   });

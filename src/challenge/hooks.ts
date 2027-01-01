@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { orderBy, query, where } from 'firebase/firestore';
+import { limit, orderBy, query, where } from 'firebase/firestore';
 import { listenDoc, listenQuery } from '../lib/live';
 import { dateIn } from '../lib/recurrence';
 import { useNow } from '../hooks/useEvents';
@@ -35,6 +35,27 @@ export function useOpenChallenges(from: string, enabled = true): Challenge[] | u
   }, [from, enabled]);
   if (!enabled) return [];
   return state && state.from === from ? state.list : undefined;
+}
+
+/**
+ * The last challenge to end before `today` (for its "you lifted" card once it's
+ * over): undefined while loading, null when there's none.
+ */
+export function useLastChallenge(today: string, enabled = true): Challenge | null | undefined {
+  const [state, setState] = useState<{ today: string; c: Challenge | null } | undefined>(undefined);
+  useEffect(() => {
+    if (!enabled) return;
+    return listenQuery(
+      query(challengesCol(), where('end', '<', today), orderBy('end', 'desc'), limit(1)),
+      (snap) => {
+        if (snap.metadata.fromCache && snap.empty) return;
+        setState({ today, c: toList(snap.docs)[0] ?? null });
+      },
+      () => setState((p) => p ?? { today, c: null }),
+    );
+  }, [today, enabled]);
+  if (!enabled) return null;
+  return state && state.today === today ? state.c : undefined;
 }
 
 /** Every challenge, oldest first, for the coach's list. */

@@ -64,7 +64,7 @@ export interface ChallengeEntry {
 }
 
 /** One turn of the dial is this many reps, whatever today's limit. */
-export const REPS_PER_TURN = 20;
+export const REPS_PER_TURN = 10;
 /** Degrees per rep on the dial. */
 export const DEGREES_PER_REP = 360 / REPS_PER_TURN;
 /** VoiceOver's swipe up/down on the dial. */

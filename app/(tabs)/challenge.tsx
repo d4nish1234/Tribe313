@@ -14,12 +14,16 @@ import { B } from '@/src/benchmark/theme';
 import { useChallengeNow } from '@/src/challenge/context';
 import { logDay } from '@/src/challenge/data';
 import { Dial } from '@/src/challenge/components/Dial';
+import { LiftedCard, SoFar, useBodyweight } from '@/src/challenge/components/Lifted';
+import { useLastChallenge, useMyEntry } from '@/src/challenge/hooks';
+import { liftedCard, movedLb, repJoke, type Bodyweight } from '@/src/lib/lifted';
 import { boardName } from '@/src/lib/leaderboard';
 import {
   REPS_PER_TURN,
   challengeTitle,
   dayLimit,
   dayNumber,
+  daysBetween,
   daysFor,
   daysLeft,
   doneToday,
@@ -54,6 +58,8 @@ export default function ChallengeTab() {
   // "How challenges work" the first time this tab is opened (unless the New
   // challenge sheet already said it); then only from the (i).
   useFirstTimeGuide('challenge', access.challenge);
+  // Once here, not in Today: that remounts on every exercise switch.
+  const bodyweight = useBodyweight();
 
   const uid = firebaseUser?.uid;
   if (!access.challenge) {
@@ -63,18 +69,8 @@ export default function ChallengeTab() {
       </View>
     );
   }
-  if (now?.challenge === null) {
-    const next = now.next;
-    return (
-      <View style={styles.center}>
-        <Text style={styles.emptyTitle}>No challenge on right now</Text>
-        <Text style={[cardStyles.muted, { textAlign: 'center' }]}>
-          {next
-            ? `Next: ${challengeTitle(next)}, ${rangeLabel(next.start, next.end)}.`
-            : 'Your coaches will set up the next one soon.'}
-        </Text>
-      </View>
-    );
+  if (now?.challenge === null && uid) {
+    return <NoChallenge today={now.today} next={now.next} uid={uid} bodyweight={bodyweight} />;
   }
   if (!now?.challenge || !now.entry || !uid) {
     return (
@@ -90,8 +86,53 @@ export default function ChallengeTab() {
       <NotificationsNotice />
       <Pills challenge={c} entry={now.entry} today={now.today} selected={pick} onSelect={setEx} />
       {/* Keyed by the day and exercise, so the dial starts from that count; leaving saves what's pending. */}
-      <Today key={`${now.today}/${pick}`} today={now.today} challenge={c} ex={pick} entry={now.entry} uid={uid} />
+      <Today
+        key={`${now.today}/${pick}`}
+        today={now.today}
+        challenge={c}
+        ex={pick}
+        entry={now.entry}
+        uid={uid}
+        bodyweight={bodyweight}
+      />
     </View>
+  );
+}
+
+/** How long after a challenge ends its "you lifted" card stays on the tab. */
+const LAST_CARD_DAYS = 30;
+
+/** Between challenges: what's next, and the last one's card for a while after it ends. */
+function NoChallenge({
+  today,
+  next,
+  uid,
+  bodyweight,
+}: {
+  today: string;
+  next: Challenge | null;
+  uid: string;
+  bodyweight: Bodyweight | null;
+}) {
+  const last = useLastChallenge(today);
+  const recent = last && daysBetween(last.end, today) <= LAST_CARD_DAYS ? last : null;
+  const entry = useMyEntry(recent?.id, uid);
+  const card =
+    recent && entry && bodyweight ? liftedCard(recent.exercises, totalsOf(recent, entry), bodyweight.lb) : null;
+  return (
+    <ScrollView style={{ backgroundColor: B.background }} contentContainerStyle={styles.noChallenge}>
+      <View style={{ alignItems: 'center' }}>
+        <Text style={styles.emptyTitle}>No challenge on right now</Text>
+        <Text style={[cardStyles.muted, { textAlign: 'center' }]}>
+          {next
+            ? `Next: ${challengeTitle(next)}, ${rangeLabel(next.start, next.end)}.`
+            : 'Your coaches will set up the next one soon.'}
+        </Text>
+      </View>
+      {card && recent && bodyweight ? (
+        <LiftedCard card={card} typical={bodyweight.typical} heading={`Last challenge · ${challengeTitle(recent)}`} />
+      ) : null}
+    </ScrollView>
   );
 }
 
@@ -149,12 +190,14 @@ function Today({
   ex,
   entry,
   uid,
+  bodyweight,
 }: {
   today: string;
   challenge: Challenge;
   ex: number;
   entry: ChallengeEntry;
   uid: string;
+  bodyweight: Bodyweight | null;
 }) {
   const { appUser } = useAuth();
   const insets = useSafeAreaInsets();
@@ -219,6 +262,10 @@ function Today({
   const missed = Math.max(0, limit - target);
   const restTomorrow = today < c.end && (x.targets[day] ?? 0) === 0;
   const unit = x.name.toLowerCase();
+  // Every exercise's total, with this one's dial as it is now.
+  const totals = totalsOf(c, entry).map((t, i) => (i === ex ? total : t));
+  const allDone = c.exercises.every((e, i) => totals[i] >= e.goal);
+  const card = allDone && bodyweight ? liftedCard(c.exercises, totals, bodyweight.lb) : null;
 
   let todayLine: string;
   if (target > 0 && missed > 0) todayLine = `Today’s ${target} + ${missed} you missed = ${limit}`;
@@ -227,7 +274,7 @@ function Today({
   else todayLine = 'Rest day. You’re all caught up.';
 
   let hint: string;
-  if (total >= x.goal) hint = `That’s all the ${unit} done. Well done.`;
+  if (total >= x.goal) hint = `That’s all the ${unit} done. ${repJoke(x, x.goal)}`;
   else if (limit === 0) hint = 'Nothing to log today. Enjoy the rest.';
   else if (value >= limit) hint = restTomorrow ? `That’s ${unit} done for today. Rest tomorrow.` : `That’s ${unit} done for today.`;
   else hint = `Turn clockwise to add, back to take away. Each click is 1, one turn is ${REPS_PER_TURN}.`;
@@ -254,7 +301,12 @@ function Today({
             <View style={[styles.fill, { width: `${Math.round((shown / x.goal) * 100)}%` }]} />
           </View>
           <Text style={styles.heroLeft}>{left.toLocaleString('en-CA')} left</Text>
+          {allDone || !bodyweight ? null : (
+            <SoFar lb={movedLb(c.exercises, totals.map((t, i) => Math.min(t, c.exercises[i].goal)), bodyweight.lb)} />
+          )}
         </View>
+
+        {card && bodyweight ? <LiftedCard card={card} typical={bodyweight.typical} /> : null}
 
         <View style={styles.todayCard}>
           <Text style={styles.section} accessibilityRole="header">
@@ -307,6 +359,7 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   heroDays: { color: B.greenSoft, fontSize: 13 },
   heroLeft: { color: B.greenSoft, fontSize: 13 },
+  noChallenge: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 24 },
   emptyTitle: { fontSize: 17, fontWeight: '700', color: B.text, marginBottom: 6 },
   pills: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2 },
   pill: {
