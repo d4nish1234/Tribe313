@@ -34,8 +34,11 @@ Use this environment for every build command (the stale Ruby 3.4 gem path on PAT
 export PATH=$(echo $PATH | sed 's#/opt/homebrew/lib/ruby/gems/3.4.0/bin#/opt/homebrew/lib/ruby/gems/4.0.0/bin#') \
   LANG=en_US.UTF-8 \
   ANDROID_HOME=/opt/homebrew/share/android-commandlinetools \
-  JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+  JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
+  GOOGLE_SERVICES_JSON=$PWD/google-services.json
 ```
+
+`GOOGLE_SERVICES_JSON` is Firebase's Android config (push tokens need it). It's gitignored, so the local builder doesn't copy it, and local builds don't get EAS file variables: the full path is how the build finds it. If `google-services.json` is missing from the repo root, get it with `firebase apps:sdkconfig ANDROID 1:893611520900:android:21f1a8c6a63b01fae863d1 --project tribe-313 --out google-services.json` (it lists both packages). Without it, Android prebuild fails with "Cannot copy google-services.json".
 
 Read the version from `app.config.js` (call it `<v>`). Run each build in the background, logging to the scratchpad, and wait for the completion notification instead of polling:
 
