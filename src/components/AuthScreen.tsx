@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from './BrandLogo';
+import { FormScroll } from './FormScroll';
 import { palette } from '../theme';
 
 /**
@@ -30,34 +31,37 @@ export function AuthScreen({
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={palette.gold} />
-            ) : undefined
-          }
-        >
-          <BrandLogo size="large" style={styles.logo} />
-          <View style={styles.card}>
-            <Text variant="headlineSmall" style={styles.title} accessibilityRole="header">
-              {title}
-            </Text>
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-            <View style={styles.body}>{children}</View>
-          </View>
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <FormScroll
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={palette.gold} />
+          ) : undefined
+        }
+      >
+        <View style={styles.above} />
+        <BrandLogo size="large" style={styles.logo} />
+        <View style={styles.card}>
+          <Text variant="headlineSmall" style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <View style={styles.body}>{children}</View>
+        </View>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        <View style={styles.below} />
+      </FormScroll>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.primary },
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20 },
+  scroll: { flexGrow: 1, paddingHorizontal: 20 },
+  // The spare height, a sixth above and the rest below: high enough that the
+  // keyboard leaves Log in showing. Both shrink to nothing on a long form.
+  above: { flexGrow: 1 },
+  below: { flexGrow: 5 },
   logo: { paddingVertical: 0, marginBottom: 32 },
   card: {
     backgroundColor: palette.surface,

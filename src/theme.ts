@@ -1,5 +1,5 @@
 import { MD3DarkTheme, MD3LightTheme } from 'react-native-paper';
-import { DefaultTheme as NavDefaultTheme, type Theme as NavTheme } from '@react-navigation/native';
+import { DefaultTheme as NavDefaultTheme } from 'expo-router';
 
 /**
  * 313 Tribe brand: forest green + gold, taken from the logo.
@@ -52,8 +52,8 @@ export const lightTheme = {
     elevation: {
       level0: 'transparent',
       level1: '#F4F6F2',
-      level2: '#EEF2EE',
-      level3: '#E9EEE9',
+      level2: '#FFFFFF', // menus
+      level3: '#FFFFFF', // pop-ups and search boxes: white like the cards, not Paper's green tint
       level4: '#E7EDE7',
       level5: '#E3EAE4',
     },
@@ -70,8 +70,14 @@ export const darkTheme = {
   },
 };
 
-/** React Navigation theme: headers, back arrows, tab bar tint. */
-export const navTheme: NavTheme = {
+/**
+ * Navigation theme: headers, back arrows, tab bar tint, page background. Since
+ * SDK 58 expo-router has its own copy of React Navigation, so this theme, its
+ * provider and everything else must come from `expo-router` (or
+ * `expo-router/react-navigation`). `@react-navigation/…` is a separate copy the
+ * app's screens never see.
+ */
+export const navTheme = {
   ...NavDefaultTheme,
   colors: {
     ...NavDefaultTheme.colors,

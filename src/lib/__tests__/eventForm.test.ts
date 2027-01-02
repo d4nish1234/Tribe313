@@ -1,10 +1,11 @@
 import {
   addressChanged,
+  defaultEventStart,
   editTarget,
   eventChanges,
+  eventReady,
   formFromEvent,
   locationToSave,
-  validateEvent,
   type EditableEvent,
 } from '../eventForm';
 
@@ -23,11 +24,19 @@ describe('formFromEvent', () => {
   });
 });
 
-describe('validateEvent', () => {
+describe('eventReady', () => {
   it('needs a title and an address', () => {
-    expect(validateEvent(formFromEvent(saved))).toBeNull();
-    expect(validateEvent({ ...formFromEvent(saved), title: '  ' })).not.toBeNull();
-    expect(validateEvent({ ...formFromEvent(saved), address: '' })).not.toBeNull();
+    expect(eventReady(formFromEvent(saved))).toBe(true);
+    expect(eventReady({ ...formFromEvent(saved), title: '  ' })).toBe(false);
+    expect(eventReady({ ...formFromEvent(saved), address: '' })).toBe(false);
+  });
+});
+
+describe('defaultEventStart', () => {
+  it('is an hour away, rounded up to 5 minutes', () => {
+    const at = (h: number, m: number, s = 0) => Date.UTC(2027, 0, 5, h, m, s);
+    expect(defaultEventStart(at(9, 2, 30))).toBe(at(10, 5));
+    expect(defaultEventStart(at(9, 5))).toBe(at(10, 5));
   });
 });
 

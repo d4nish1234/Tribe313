@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, HelperText, Icon, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
+import { ActivityIndicator, HelperText, Icon, IconButton, Text } from 'react-native-paper';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { readWorkout } from '@/src/firebase/fn';
 import { AppButton } from '@/src/components/AppButton';
+import { Field } from '@/src/components/Field';
+import { SegmentedToggle } from '@/src/components/SegmentedToggle';
+import { PinnedFooter } from '@/src/components/PinnedFooter';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { chooseFiles, choosePhotos, filesProblem, takePhoto, type PickedFile } from '@/src/components/workout/files';
 import { exerciseLibrary } from '@/src/benchmark/exercises';
 import { WORKOUT_LIMITS, appendRead } from '@/src/lib/workout';
 import { getWorkoutDraft, setWorkoutDraft } from '@/src/lib/workoutDraft';
+import { errorMessage } from '@/src/lib/errors';
 import { palette } from '@/src/theme';
 
 type Mode = 'text' | 'photos';
@@ -26,7 +29,6 @@ export default function AddWorkout() {
   const id = params.id;
   const append = params.append === '1';
   const { isAdmin } = useAuth();
-  const insets = useSafeAreaInsets();
 
   const [mode, setMode] = useState<Mode>(params.mode === 'photos' ? 'photos' : 'text');
   const [text, setText] = useState('');
@@ -61,7 +63,7 @@ export default function AddWorkout() {
       const got = await pick();
       if (got) setFiles((f) => [...f, ...got].slice(0, WORKOUT_LIMITS.files));
     } catch (e: any) {
-      setErr(e?.message ?? 'Could not add that.');
+      setErr(errorMessage(e, 'Couldn’t add that. Please try again.'));
     } finally {
       setPreparing(false);
     }
@@ -105,7 +107,7 @@ export default function AddWorkout() {
       }
     } catch (e: any) {
       if (mine !== attempt.current) return;
-      setErr(e?.message ?? 'Couldn’t read the workout just now. Please try again.');
+      setErr(readError(e));
     } finally {
       if (mine === attempt.current) setReading(false);
     }
@@ -137,13 +139,13 @@ export default function AddWorkout() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={cardStyles.content}>
-        <SegmentedButtons
+        <SegmentedToggle<Mode>
           value={mode}
-          onValueChange={(v) => {
+          onChange={(v) => {
             setErr(null);
-            setMode(v as Mode);
+            setMode(v);
           }}
-          buttons={[
+          options={[
             { value: 'text', label: 'Text' },
             { value: 'photos', label: 'Photos or files' },
           ]}
@@ -151,8 +153,9 @@ export default function AddWorkout() {
 
         {mode === 'text' ? (
           <>
-            <TextInput
+            <Field
               label="Workout"
+              required
               value={text}
               onChangeText={setText}
               multiline
@@ -234,13 +237,20 @@ export default function AddWorkout() {
 
         {err ? <HelperText type="error">{err}</HelperText> : null}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+      <PinnedFooter>
         <AppButton onPress={read} disabled={!ready || preparing}>
           {mode === 'photos' && files.length ? `Read ${countLabel(files)}` : 'Read workout'}
         </AppButton>
-      </View>
+      </PinnedFooter>
     </View>
   );
+}
+
+/** The function says what's wrong with what was sent ("Those files are too big together."), so show that. */
+function readError(e: unknown): string {
+  const { code, message } = (e ?? {}) as { code?: string; message?: string };
+  if (code === 'functions/invalid-argument' && message) return message;
+  return errorMessage(e, 'Couldn’t read the workout just now. Please try again.');
 }
 
 /** "1 photo", "3 photos", "2 files" (any PDF makes them files). */
@@ -264,5 +274,4 @@ const styles = StyleSheet.create({
   pdf: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 6, gap: 4 },
   pdfName: { fontSize: 12, textAlign: 'center', color: palette.text },
   remove: { position: 'absolute', top: 0, right: 0, margin: 4 },
-  footer: { paddingHorizontal: 16, paddingTop: 12, backgroundColor: palette.background },
 });

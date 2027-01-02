@@ -1,3 +1,4 @@
+import { fullDate } from '@/src/lib/dates';
 import type { TestDef } from '../types';
 
 export function formatTime(totalSec: number): string {
@@ -65,17 +66,8 @@ export function formatValue(input: TestDef['input'], value: number | null | unde
   }
 }
 
-/** "2026-11-04" → "Wed, Nov 4, 2026" without timezone drift. */
-export function formatDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
+/** "2026-11-04" → "Wed, 4 Nov 2026", like every date in the app. */
+export const formatDate = (iso: string): string => fullDate(iso);
 
 /** Local date → "YYYY-MM-DD". */
 export function toIsoDate(d: Date): string {

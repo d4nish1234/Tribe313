@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import { Redirect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { format, parseISO } from 'date-fns';
+import { shortDate } from '@/src/lib/dates';
 import { palette } from '@/src/theme';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useRealMembers } from '@/src/hooks/useMembers';
@@ -21,7 +21,6 @@ import {
   type ActivityDay,
 } from '@/src/lib/activity';
 
-const short = (date: string) => format(parseISO(date), 'MMM d');
 
 /**
  * Admin › Activity: who has used what in the last 4 weeks, from the
@@ -95,7 +94,7 @@ export default function ActivityScreen() {
             </Text>
           ) : first > windowStart(asOf, ACTIVITY_DAYS) ? (
             <Text style={cardStyles.muted}>
-              Counting since {short(first)}, so earlier weeks look quiet.
+              Counting since {shortDate(first)}, so earlier weeks look quiet.
             </Text>
           ) : null}
 
@@ -114,7 +113,7 @@ export default function ActivityScreen() {
             {summary.weeks
               .map((n, i) => {
                 const start = addDays(windowStart(asOf, ACTIVITY_DAYS), i * 7);
-                return { n, label: `${short(start)} – ${short(addDays(start, 6))}` };
+                return { n, label: `${shortDate(start)} – ${shortDate(addDays(start, 6))}` };
               })
               .reverse()
               .map((w, i) => (

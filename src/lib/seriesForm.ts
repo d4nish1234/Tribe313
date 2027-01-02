@@ -21,6 +21,13 @@ export function timeKey(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/** The other way: a Date whose own clock reads `date` `time`. */
+export function fromKeys(date: string, time: string): Date {
+  const [y, m, d] = date.split('-').map(Number);
+  const [h, min] = time.split(':').map(Number);
+  return new Date(y, m - 1, d, h, min);
+}
+
 export function repeatChoices(start: Date): { id: RepeatChoice; label: string }[] {
   const startDate = dateKey(start);
   const base = { startDate };

@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { ActivityIndicator, Dialog, IconButton, Portal, Text, TextInput } from 'react-native-paper';
+import { ActivityIndicator, Dialog, IconButton, Portal, Text } from 'react-native-paper';
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '@/src/firebase/config';
 import { geocodeAddress } from '@/src/firebase/fn';
 import { useCarpoolLocations, type CarpoolLocation } from '@/src/hooks/useCarpoolLocations';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
+import { errorMessage } from '@/src/lib/errors';
 import { palette } from '@/src/theme';
 import { AppButton } from '@/src/components/AppButton';
+import { Field } from '@/src/components/Field';
+import { FormDialog } from '@/src/components/FormDialog';
 
 /** Pickup points shown on event maps: add, edit, delete. Part of the Admin screen. */
 export function CarpoolSection() {
@@ -77,7 +80,7 @@ export function CarpoolSection() {
       }
       closeDialog();
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t save', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(false);
     }
@@ -90,7 +93,7 @@ export function CarpoolSection() {
       await deleteDoc(doc(db, 'carpoolLocations', toDelete.id));
       setToDelete(null);
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t delete', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(false);
     }
@@ -139,11 +142,17 @@ export function CarpoolSection() {
       )}
 
       <Portal>
-        <Dialog visible={dialogVisible} onDismiss={closeDialog}>
+        <FormDialog visible={dialogVisible} onDismiss={closeDialog}>
           <Dialog.Title>{editing ? 'Edit location' : 'Add carpool location'}</Dialog.Title>
           <Dialog.Content style={{ gap: 8 }}>
-            <TextInput label="Label (e.g. Masjid Parking Lot)" value={label} onChangeText={setLabel} />
-            <TextInput label="Address" value={address} onChangeText={setAddress} multiline />
+            <Field
+              label="Name"
+              required
+              placeholder="e.g. Masjid Parking Lot"
+              value={label}
+              onChangeText={setLabel}
+            />
+            <Field label="Address" required value={address} onChangeText={setAddress} multiline />
           </Dialog.Content>
           <Dialog.Actions>
             <AppButton variant="text" onPress={closeDialog} disabled={busy}>
@@ -153,12 +162,12 @@ export function CarpoolSection() {
               variant="text"
               onPress={save}
               loading={busy}
-              disabled={!label.trim() || !address.trim()}
+              disabled={busy || !label.trim() || !address.trim()}
             >
               {editing ? 'Update' : 'Add'}
             </AppButton>
           </Dialog.Actions>
-        </Dialog>
+        </FormDialog>
 
         <Dialog visible={!!toDelete} onDismiss={() => setToDelete(null)}>
           <Dialog.Title>Delete location?</Dialog.Title>

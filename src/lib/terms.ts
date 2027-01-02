@@ -29,11 +29,6 @@ export function termsAcceptance<T>(now: T) {
   return { termsVersion: TERMS_VERSION, termsAcceptedAt: now, adultConfirmed: true as const };
 }
 
-/** "13 Dec 2026", for the Settings row. */
-export function formatAgreedOn(d: Date): string {
-  return d.toLocaleDateString('en-CA', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
 /** The short version, shown on the one-time screen above the checkboxes. */
 export const WAIVER_SUMMARY = [
   'Training and running can cause injury. You take part at your own risk.',

@@ -16,7 +16,6 @@ import { useRides } from "@/src/hooks/useRides";
 import { useRsvps } from "@/src/hooks/useRsvps";
 import { useMarkSeen } from "@/src/activity/track";
 import type { RsvpStatus } from "@/src/types";
-import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   addDoc,
@@ -34,17 +33,23 @@ import { ScrollView, View } from "react-native";
 import {
   ActivityIndicator,
   Dialog,
-  Divider,
   Icon,
   Portal,
   RadioButton,
   Snackbar,
   Text,
-  TextInput,
 } from "react-native-paper";
 import { AppButton } from '@/src/components/AppButton';
+import { Field } from '@/src/components/Field';
+import { FormDialog } from '@/src/components/FormDialog';
+import { fullDate, timeOfDay } from '@/src/lib/dates';
+import { errorMessage } from '@/src/lib/errors';
 import { palette } from '@/src/theme';
-import { CardBox, CardRow, SectionHeader } from '@/src/components/Cards';
+import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
+
+const details = { fontSize: 14, color: palette.muted };
+/** Whose rides these are: a step down from the section headings. */
+const rideGroup = { fontSize: 15, fontWeight: "600", color: palette.text } as const;
 
 // pickupMode is 'home', 'custom', or a carpoolLocation ID
 function resolveMode(
@@ -258,7 +263,7 @@ export default function EventDetail() {
         }
         setRideDialog(false);
       } catch (e: any) {
-        setSnack(e?.message ?? "Failed to submit ride request");
+        setSnack(errorMessage(e, "Couldn’t send that. Check your internet and try again."));
       }
     } finally {
       setRideBusy(false);
@@ -288,7 +293,7 @@ export default function EventDetail() {
     try {
       await writeRsvp(status);
     } catch (e: any) {
-      setSnack(e?.message ?? "Failed to update RSVP");
+      setSnack(errorMessage(e, "Couldn’t save your RSVP. Check your internet and try again."));
     }
   }
 
@@ -312,7 +317,7 @@ export default function EventDetail() {
       }
       await writeRsvp("no");
     } catch (e: any) {
-      setSnack(e?.message ?? "Failed to update RSVP");
+      setSnack(errorMessage(e, "Couldn’t save your RSVP. Check your internet and try again."));
     } finally {
       setPendingRsvpNo(false);
     }
@@ -328,7 +333,7 @@ export default function EventDetail() {
       });
       setSnack("Ride offered");
     } catch (e: any) {
-      setSnack(e?.message ?? "Failed to offer ride");
+      setSnack(errorMessage(e, "Couldn’t offer the ride. Check your internet and try again."));
     }
   }
 
@@ -343,7 +348,7 @@ export default function EventDetail() {
       });
       setSnack("Back in Needs a ride for someone else");
     } catch (e: any) {
-      setSnack(e?.message ?? "Failed to stop driving");
+      setSnack(errorMessage(e, "Couldn’t change the ride. Check your internet and try again."));
     }
   }
 
@@ -354,7 +359,7 @@ export default function EventDetail() {
         status: "cancelled",
       });
     } catch (e: any) {
-      setSnack(e?.message ?? "Failed to cancel ride");
+      setSnack(errorMessage(e, "Couldn’t cancel the ride. Check your internet and try again."));
     }
   }
 
@@ -373,7 +378,7 @@ export default function EventDetail() {
       await deleteDoc(doc(db, "events", event.id));
       router.back();
     } catch (e: any) {
-      setSnack(e?.message ?? "Failed to delete event");
+      setSnack(errorMessage(e, "Couldn’t delete the event. Check your internet and try again."));
     }
   }
 
@@ -393,15 +398,15 @@ export default function EventDetail() {
   const rsvpWords = { yes: "Going", maybe: "Maybe", no: "Not going" } as const;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView contentContainerStyle={[cardStyles.content, { paddingBottom: 40 }]}>
       <View>
         <Text variant="headlineSmall">{event.title}</Text>
-        <Text style={{ opacity: 0.75 }}>
-          {format(event.startsAt.toDate(), "PPPPp")}
+        <Text style={details}>
+          {fullDate(event.startsAt.toDate())} · {timeOfDay(event.startsAt.toDate())}
         </Text>
-        <Text style={{ opacity: 0.75 }}>{event.location?.label}</Text>
+        <Text style={details}>{event.location?.label}</Text>
         {event.seriesLabel ? (
-          <Text style={{ opacity: 0.75 }}>Repeats: {event.seriesLabel}</Text>
+          <Text style={details}>Repeats: {event.seriesLabel}</Text>
         ) : null}
         {event.description ? (
           <Text style={{ marginTop: 8 }}>{event.description}</Text>
@@ -425,45 +430,37 @@ export default function EventDetail() {
 
       <RunWorkout event={event} isAdmin={isAdmin} passed={passed} />
 
-      <Divider />
-
-      <Text variant="titleMedium">Your RSVP</Text>
+      <SectionHeader title="Your RSVP" />
       {passed ? (
         <Text>
           {myRsvp?.status ? rsvpWords[myRsvp.status] : "You didn’t RSVP"}
-          <Text style={{ opacity: 0.7 }}> · This event has passed.</Text>
+          <Text style={{ color: palette.muted }}> · This event has passed.</Text>
         </Text>
       ) : (
         <RsvpPicker value={myRsvp?.status} onChange={setRsvp} />
       )}
-      <Text style={{ opacity: 0.7 }}>{yesCount} {passed ? "said they’d go" : "going"}</Text>
+      <Text style={cardStyles.muted}>{yesCount} {passed ? "said they’d go" : "going"}</Text>
 
-      <Divider />
-
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Text variant="titleMedium">Rides</Text>
-        {!passed && !myActiveRide && !iAmDriving && (
-          <AppButton variant="secondary" onPress={() => openRideDialog()}>
-            I need a ride
-          </AppButton>
-        )}
-      </View>
+      <SectionHeader
+        title="Rides"
+        right={
+          !passed && !myActiveRide && !iAmDriving ? (
+            <AppButton variant="secondary" onPress={() => openRideDialog()}>
+              I need a ride
+            </AppButton>
+          ) : null
+        }
+      />
 
       {visibleRides.length === 0 ? (
-        <Text style={{ opacity: 0.7 }}>
+        <Text style={cardStyles.muted}>
           {passed ? "No rides were requested." : "No ride requests yet."}
         </Text>
       ) : (
         <>
           {rideGroups.driverSections.map((section) => (
             <View key={section.uid} style={{ gap: 8 }}>
-              <SectionHeader title={section.title} />
+              <Text style={rideGroup} accessibilityRole="header">{section.title}</Text>
               <CardBox>
               {section.rides.map((r, i) => {
                 const isOwner = r.requesterUid === firebaseUser.uid;
@@ -492,7 +489,7 @@ export default function EventDetail() {
           ))}
           {rideGroups.unassigned.length > 0 && (
             <View style={{ gap: 8 }}>
-              <SectionHeader title="Needs a ride" />
+              <Text style={rideGroup} accessibilityRole="header">Needs a ride</Text>
               <CardBox>
               {rideGroups.unassigned.map((r, i) => {
                 const isOwner = r.requesterUid === firebaseUser.uid;
@@ -521,8 +518,7 @@ export default function EventDetail() {
 
       {isAdmin && (
         <>
-          <Divider />
-          <Text variant="titleMedium">Admin · Attendance</Text>
+          <SectionHeader title="Attendance" />
           {yesCount > 0 ? (
             <CardBox>
               {rsvps
@@ -548,7 +544,7 @@ export default function EventDetail() {
                 ))}
             </CardBox>
           ) : (
-            <Text style={{ opacity: 0.7 }}>No one has said they’re going yet.</Text>
+            <Text style={cardStyles.muted}>No one has said they’re going yet.</Text>
           )}
           {seriesLoading || passed ? null : editTarget(event, !!series) === "series" ? (
             <>
@@ -564,7 +560,7 @@ export default function EventDetail() {
               >
                 Edit recurring event
               </AppButton>
-              <Text style={{ opacity: 0.7, marginTop: -8 }}>
+              <Text style={[cardStyles.muted, { marginTop: -4 }]}>
                 Changes apply to every upcoming date of “{series?.title}”.
               </Text>
             </>
@@ -638,57 +634,64 @@ export default function EventDetail() {
           </Dialog.Actions>
         </Dialog>
 
-        <Dialog visible={rideDialog} onDismiss={() => setRideDialog(false)}>
+        <FormDialog visible={rideDialog} onDismiss={() => setRideDialog(false)}>
           <Dialog.Title>
             {editingRideId ? "Edit pickup" : "Request a ride"}
           </Dialog.Title>
-          <Dialog.Content style={{ gap: 4 }}>
-            <RadioButton.Group value={pickupMode} onValueChange={setPickupMode}>
-              {appUser?.address ? (
-                <RadioButton.Item
-                  label={`Home — ${appUser.address}`}
-                  value="home"
-                  labelNumberOfLines={2}
+          <Dialog.ScrollArea style={{ paddingHorizontal: 0 }}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: 4, paddingHorizontal: 24, paddingVertical: 8 }}
+            >
+              <RadioButton.Group value={pickupMode} onValueChange={setPickupMode}>
+                {appUser?.address ? (
+                  <RadioButton.Item
+                    label={`Home — ${appUser.address}`}
+                    value="home"
+                    labelNumberOfLines={2}
+                  />
+                ) : null}
+                {carpoolLocations.map((loc) => (
+                  <RadioButton.Item
+                    key={loc.id}
+                    label={`${loc.label} — ${loc.address}`}
+                    value={loc.id}
+                    labelNumberOfLines={2}
+                  />
+                ))}
+                <RadioButton.Item label="Custom address" value="custom" />
+              </RadioButton.Group>
+              {pickupMode === "custom" && (
+                <Field
+                  label="Pickup address"
+                  required
+                  value={customPickup}
+                  onChangeText={setCustomPickup}
+                  multiline
+                  style={{ marginTop: 4 }}
                 />
-              ) : null}
-              {carpoolLocations.map((loc) => (
-                <RadioButton.Item
-                  key={loc.id}
-                  label={`${loc.label} — ${loc.address}`}
-                  value={loc.id}
-                  labelNumberOfLines={2}
-                />
-              ))}
-              <RadioButton.Item label="Custom address" value="custom" />
-            </RadioButton.Group>
-            {pickupMode === "custom" && (
-              <TextInput
-                label="Pickup address"
-                value={customPickup}
-                onChangeText={setCustomPickup}
-                multiline
-                style={{ marginTop: 4 }}
-              />
-            )}
-          </Dialog.Content>
+              )}
+            </ScrollView>
+          </Dialog.ScrollArea>
           <Dialog.Actions>
             <AppButton variant="text" onPress={() => setRideDialog(false)} disabled={rideBusy}>
               Cancel
             </AppButton>
-            <AppButton variant="text" onPress={submitRide} loading={rideBusy}>
+            <AppButton variant="text" onPress={submitRide} loading={rideBusy} disabled={rideBusy || !resolvedPickup().address}>
               {editingRideId ? "Update" : "Request"}
             </AppButton>
           </Dialog.Actions>
-        </Dialog>
-      </Portal>
+        </FormDialog>
 
-      <Snackbar
-        visible={!!snack}
-        onDismiss={() => setSnack(null)}
-        duration={2000}
-      >
-        {snack}
-      </Snackbar>
+        {/* In the Portal so it shows at the bottom of the screen, not of the page. */}
+        <Snackbar
+          visible={!!snack}
+          onDismiss={() => setSnack(null)}
+          duration={3000}
+        >
+          {snack}
+        </Snackbar>
+      </Portal>
     </ScrollView>
   );
 }

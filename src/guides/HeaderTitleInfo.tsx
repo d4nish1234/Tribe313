@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View, type ColorValue } from 'react-native';
 import { Icon } from 'react-native-paper';
-import { HeaderTitle } from '@react-navigation/elements';
+import { HeaderTitle } from 'expo-router/react-navigation';
 import { palette } from '@/src/theme';
 import { GUIDES, type GuideTopic } from './guides';
 import { showGuide } from './GuideHost';

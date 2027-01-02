@@ -4,7 +4,7 @@ import { Text } from 'react-native-paper';
 import { HOLD, planForLevel, workoutFor } from '../engine/workouts';
 import { planLine, type Swaps } from '../engine/swaps';
 import { exerciseLibrary } from '../exercises';
-import { shortDate } from './Charts';
+import { shortDate } from '@/src/lib/dates';
 import { B, TAP } from '../theme';
 import { glossaryFor } from '../glossary';
 import { PLAN_KEYS, type BenchmarkVersion, type PlanKey, type Session } from '../types';

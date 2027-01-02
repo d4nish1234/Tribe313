@@ -33,9 +33,15 @@ export function formFromEvent(e: EditableEvent): EventFormValues {
   };
 }
 
-export function validateEvent(v: EventFormValues): string | null {
-  if (!v.title.trim() || !v.address.trim()) return 'Title and address are required.';
-  return null;
+/** The required fields are filled in (spaces don't count). Create and Save stay disabled until they are. */
+export function eventReady(v: Pick<EventFormValues, 'title' | 'address'>): boolean {
+  return !!v.title.trim() && !!v.address.trim();
+}
+
+/** A new event starts an hour from now, on the next 5 minutes (the steps times are picked in). */
+export function defaultEventStart(now: number): number {
+  const step = 5 * 60_000;
+  return Math.ceil((now + 60 * 60_000) / step) * step;
 }
 
 /** Only look the address up again when it changed (looking it up costs a call and can move the pin). */

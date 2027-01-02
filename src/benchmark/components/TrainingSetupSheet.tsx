@@ -10,6 +10,7 @@ import { WORKOUT_DAY_COUNT, normalizeDays, pickingHint } from '@/src/lib/schedul
 import { AppButton } from '@/src/components/AppButton';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { useBenchmarkProfile } from '../hooks';
+import { errorMessage } from '@/src/lib/errors';
 import { saveTrainingOnboarding, settleWithin } from '../data';
 import { latestVersion } from '../registry';
 import { buildWorkouts } from '../engine/workouts';
@@ -102,7 +103,7 @@ export function TrainingSetupSheet() {
           }),
         );
       } catch (e: any) {
-        setError(`Couldn’t save: ${e?.message ?? e}. Try again, or skip for now.`);
+        setError(errorMessage(e, 'Couldn’t save. Try again, or skip for now.'));
         setSaving(false);
         return;
       }

@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { format } from 'date-fns';
 import { CardRow } from '@/src/components/Cards';
+import { dateAndTime } from '@/src/lib/dates';
 import type { EventDoc } from '@/src/types';
 
 /** An event in a card list: title, then date and place. Opens the event. */
 export function EventRow({ event, first }: { event: EventDoc; first?: boolean }) {
-  const when = format(event.startsAt.toDate(), 'EEE, MMM d · p');
+  const when = dateAndTime(event.startsAt.toDate());
   const where = event.location?.label;
   return (
     <CardRow

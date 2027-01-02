@@ -84,6 +84,8 @@ export default function TabsLayout() {
         name="events"
         options={{
           title: 'Sunday Runs',
+          // Six tabs leave room for about nine letters; the header keeps the full name.
+          tabBarLabel: 'Runs',
           href: runs ? undefined : null,
           tabBarIcon: ({ color, size }) => <Ionicons name="walk" color={color as string} size={size} />,
         }}
@@ -100,6 +102,7 @@ export default function TabsLayout() {
         name="leaderboard"
         options={{
           title: 'Leaderboard',
+          tabBarLabel: 'Board',
           // Members get the Challenge board only (Most improved and Top score
           // stay coaches-only), so it shows with the Challenge switch on.
           href: access.challenge ? undefined : null,

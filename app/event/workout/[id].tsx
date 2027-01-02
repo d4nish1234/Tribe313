@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Dialog, HelperText, IconButton, Portal, Text } from 'react-native-paper';
-import { Stack, router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Stack, router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { NavigationProp, ParamListBase } from '@react-navigation/native';
+import type { NavigationProp, ParamListBase } from 'expo-router/react-navigation';
 import { deleteField, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { db } from '@/src/firebase/config';
@@ -21,6 +21,7 @@ import {
   type ReadItem,
 } from '@/src/lib/workout';
 import { setWorkoutDraft, useWorkoutDraft } from '@/src/lib/workoutDraft';
+import { errorMessage } from '@/src/lib/errors';
 import { palette } from '@/src/theme';
 
 /**
@@ -44,27 +45,28 @@ export default function ReviewWorkout() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState<null | (() => void)>(null);
-  const leaving = useRef(false);
+  /** Saved, or thrown away on purpose: nothing left to ask about. */
+  const [settled, setSettled] = useState<null | 'saved' | 'discarded'>(null);
 
   const dirty = !!draft && (fromRead || !sameWorkout(draft, baseline));
 
-  // Back with unsaved changes asks first. Leaving any other way drops the draft.
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (leaving.current || !dirty) {
-          setWorkoutDraft(id, null);
-          return;
-        }
-        e.preventDefault();
-        setConfirmLeave(() => () => {
-          leaving.current = true;
-          setWorkoutDraft(id, null);
-          navigation.dispatch(e.data.action);
-        });
-      }),
-    [navigation, dirty, id],
-  );
+  // Back with unsaved changes asks first.
+  usePreventRemove(dirty && !settled, ({ repeat }) => {
+    setConfirmLeave(() => () => {
+      setSettled('discarded');
+      repeat();
+    });
+  });
+  // After a save, leave on the next render, once the guard above is off.
+  useEffect(() => {
+    if (settled === 'saved') router.back();
+  }, [settled]);
+  // However the screen is left, the draft goes with it. The event comes just
+  // after the cleanup, so stop listening a moment later.
+  useEffect(() => {
+    const stop = navigation.addListener('removed', () => setWorkoutDraft(id, null));
+    return () => queueMicrotask(stop);
+  }, [navigation, id]);
 
   if (!isAdmin) {
     return (
@@ -118,11 +120,13 @@ export default function ReviewWorkout() {
       await updateDoc(doc(db, 'events', id), {
         workout: saved ? { ...saved, updatedAt: serverTimestamp(), updatedBy: firebaseUser!.uid } : deleteField(),
       });
-      leaving.current = true;
-      setWorkoutDraft(id, null);
-      router.back();
+      setSettled('saved');
     } catch (e: any) {
-      setErr(e?.code === 'not-found' ? 'This event was deleted.' : (e?.message ?? 'Could not save the workout.'));
+      setErr(
+        e?.code === 'not-found'
+          ? 'This event was deleted.'
+          : errorMessage(e, 'Couldn’t save the workout. Check your internet and try again.'),
+      );
     } finally {
       setBusy(false);
     }

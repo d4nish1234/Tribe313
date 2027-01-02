@@ -1,24 +1,27 @@
 import { useMemo, useState } from 'react';
-import { Platform, ScrollView } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { HelperText, Text, TextInput } from 'react-native-paper';
+import { HelperText, Text } from 'react-native-paper';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Timestamp, addDoc, collection, deleteField, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { format } from 'date-fns';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { db } from '@/src/firebase/config';
 import { geocodeAddress } from '@/src/firebase/fn';
 import { AppButton } from '@/src/components/AppButton';
-import { CardBox, CardRow, cardStyles } from '@/src/components/Cards';
+import { CardBox, cardStyles } from '@/src/components/Cards';
+import { DateField, TimeField } from '@/src/components/DateField';
+import { Field } from '@/src/components/Field';
+import { FormScroll } from '@/src/components/FormScroll';
 import {
   addressChanged,
+  defaultEventStart,
   eventChanges,
+  eventReady,
   formFromEvent,
   locationToSave,
-  validateEvent,
   type EditableEvent,
 } from '@/src/lib/eventForm';
+import { errorMessage } from '@/src/lib/errors';
+import { dateKey, fromKeys, timeKey } from '@/src/lib/seriesForm';
 import type { EventDoc } from '@/src/types';
 
 const toEditable = (e: EventDoc): EditableEvent => ({
@@ -44,9 +47,7 @@ export function EventForm({ event }: { event: EventDoc | null }) {
   const [description, setDescription] = useState(start?.description ?? '');
   const [label, setLabel] = useState(start?.label ?? '');
   const [address, setAddress] = useState(start?.address ?? '');
-  const [when, setWhen] = useState(() => new Date(start?.startsAt ?? Date.now() + 60 * 60 * 1000));
-  // Android pickers are dialogs and do date and time separately.
-  const [showPicker, setShowPicker] = useState<'date' | 'time' | null>(null);
+  const [when, setWhen] = useState(() => new Date(start?.startsAt ?? defaultEventStart(Date.now())));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -54,10 +55,10 @@ export function EventForm({ event }: { event: EventDoc | null }) {
   // Nothing to save until something changes (the address check covers a new address).
   const dirty = !before || eventChanges(before, values, locationToSave(before, values, null)).any;
 
+  const ready = eventReady(values);
+
   async function save() {
     setErr(null);
-    const invalid = validateEvent(values);
-    if (invalid) return setErr(invalid);
     setBusy(true);
     try {
       let found: { lat: number; lng: number; formattedAddress?: string } | null = null;
@@ -93,50 +94,38 @@ export function EventForm({ event }: { event: EventDoc | null }) {
       router.back();
     } catch (e: any) {
       setErr(
-        e?.code === 'not-found' ? 'This event was deleted.' : (e?.message ?? 'Could not save the event.'),
+        e?.code === 'not-found'
+          ? 'This event was deleted.'
+          : errorMessage(e, 'Couldn’t save the event. Check your internet and try again.'),
       );
     } finally {
       setBusy(false);
     }
   }
 
-  const iosInline = Platform.OS === 'ios';
-
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
+    <FormScroll
       contentContainerStyle={[cardStyles.content, { paddingBottom: 40 + insets.bottom }]}
     >
-      <TextInput label="Title" value={title} onChangeText={setTitle} />
-      <TextInput label="Description" value={description} onChangeText={setDescription} multiline />
-      <TextInput label="Location label (e.g. 'The Rec Center')" value={label} onChangeText={setLabel} />
-      <TextInput label="Address" value={address} onChangeText={setAddress} multiline />
+      <Field label="Title" required value={title} onChangeText={setTitle} />
+      <Field label="Description (optional)" value={description} onChangeText={setDescription} multiline />
+      <Field
+        label="Place name (optional)"
+        placeholder="e.g. The Rec Center"
+        value={label}
+        onChangeText={setLabel}
+      />
+      <Field label="Address" required value={address} onChangeText={setAddress} multiline />
 
       <CardBox>
-        <CardRow
+        <DateField
           first
-          title="Date & time"
-          right={
-            iosInline ? (
-              <DateTimePicker value={when} mode="datetime" minuteInterval={5} onChange={(_, d) => d && setWhen(d)} />
-            ) : (
-              <Text style={cardStyles.muted}>{format(when, 'EEE, MMM d · h:mm a')}</Text>
-            )
-          }
-          onPress={iosInline ? undefined : () => setShowPicker('date')}
+          label="Date"
+          value={dateKey(when)}
+          onChange={(d) => setWhen((w) => fromKeys(d, timeKey(w)))}
         />
+        <TimeField label="Time" value={timeKey(when)} onChange={(t) => setWhen((w) => fromKeys(dateKey(w), t))} />
       </CardBox>
-      {showPicker ? (
-        <DateTimePicker
-          value={when}
-          mode={showPicker}
-          minuteInterval={5}
-          onChange={(e, d) => {
-            if (d) setWhen(d);
-            setShowPicker(e.type === 'set' && showPicker === 'date' ? 'time' : null);
-          }}
-        />
-      ) : null}
       {event && when.getTime() !== before?.startsAt ? (
         <Text style={cardStyles.muted}>
           People who already RSVPed aren’t told about the new time; the evening-before reminder will use it.
@@ -144,9 +133,9 @@ export function EventForm({ event }: { event: EventDoc | null }) {
       ) : null}
 
       {err ? <HelperText type="error">{err}</HelperText> : null}
-      <AppButton onPress={save} loading={busy} disabled={busy || !dirty}>
+      <AppButton onPress={save} loading={busy} disabled={busy || !dirty || !ready}>
         {event ? (dirty ? 'Save changes' : 'No changes') : 'Create event'}
       </AppButton>
-    </ScrollView>
+    </FormScroll>
   );
 }

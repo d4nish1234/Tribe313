@@ -8,6 +8,7 @@ import { db } from '@/src/firebase/config';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { AppButton } from '@/src/components/AppButton';
 import { ApproveSheet } from '@/src/components/admin/AccessSheet';
+import { errorMessage } from '@/src/lib/errors';
 import type { Access } from '@/src/lib/access';
 import type { AppUser } from '@/src/types';
 
@@ -29,7 +30,7 @@ export function ApprovalsSection() {
       await approveUser({ uid: user.uid });
       setApproving(null);
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t approve', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(null);
     }
@@ -40,7 +41,7 @@ export function ApprovalsSection() {
     try {
       await updateDoc(doc(db, 'users', uid), { status: 'dismissed' });
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t dismiss', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(null);
     }
@@ -51,7 +52,7 @@ export function ApprovalsSection() {
     try {
       await updateDoc(doc(db, 'users', uid), { status: 'pending' });
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t restore', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(null);
     }

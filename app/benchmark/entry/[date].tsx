@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Chip, Icon, Snackbar, Text } from 'react-native-paper';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Icon, Snackbar, Text } from 'react-native-paper';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { getVersion, latestVersion } from '@/src/benchmark/registry';
 import { useBenchmarkProfile, useBenchmarkSessions, useEntryDraft, type EntryDraft } from '@/src/benchmark/hooks';
 import { deleteSession, saveSession } from '@/src/benchmark/data';
-import { boxLines, formatDate, formatFeet, formatFtIn, formatValue, fromIsoDate, toIsoDate } from '@/src/benchmark/engine/format';
+import { boxLines, formatDate, formatFeet, formatFtIn, formatValue, toIsoDate } from '@/src/benchmark/engine/format';
 import { prefillFrom } from '@/src/benchmark/engine/progress';
-import { shortDate } from '@/src/benchmark/components/Charts';
+import { ChoiceChip } from '@/src/components/ChoiceChip';
+import { DateField } from '@/src/components/DateField';
+import { shortDate } from '@/src/lib/dates';
+import { errorMessage } from '@/src/lib/errors';
 import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/components/Explain';
 import { TestThumb, testExplainContent } from '@/src/benchmark/components/Bits';
 import { PickerSheet } from '@/src/benchmark/components/PickerSheet';
@@ -78,7 +80,6 @@ function Entry() {
   // The test being timed stays set while the sheet animates closed.
   const [timing, setTiming] = useState<string | null>(null);
   const [timerOpen, setTimerOpen] = useState(false);
-  const [showDate, setShowDate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(true);
@@ -372,7 +373,7 @@ function Entry() {
             router.back();
           } catch (e: any) {
             deleting.current = false;
-            Alert.alert('Couldn’t delete', String(e?.message ?? e));
+            Alert.alert('Couldn’t delete', errorMessage(e, 'Check your internet and try again.'));
           }
         },
       },
@@ -450,35 +451,14 @@ function Entry() {
 
         <Text style={styles.group}>Details</Text>
         <View style={styles.card}>
-          <View style={styles.fieldRow}>
-            <Text style={styles.fieldLabel}>Date</Text>
-            {Platform.OS === 'ios' ? (
-              <DateTimePicker
-                value={fromIsoDate(date)}
-                mode="date"
-                display="compact"
-                maximumDate={new Date()}
-                disabled={readOnly}
-                onChange={(_, d) => d && onDateChange(toIsoDate(d))}
-                accentColor={B.green}
-              />
-            ) : (
-              <Pressable style={styles.box} onPress={() => !readOnly && setShowDate(true)} accessibilityRole="button">
-                <Text style={styles.boxText}>{formatDate(date)}</Text>
-              </Pressable>
-            )}
-          </View>
-          {showDate && Platform.OS === 'android' ? (
-            <DateTimePicker
-              value={fromIsoDate(date)}
-              mode="date"
-              maximumDate={new Date()}
-              onChange={(e, d) => {
-                setShowDate(false);
-                if (e.type === 'set' && d) onDateChange(toIsoDate(d));
-              }}
-            />
-          ) : null}
+          <DateField
+            first
+            label="Date"
+            value={date}
+            onChange={onDateChange}
+            max={toIsoDate(new Date())}
+            disabled={readOnly}
+          />
           <View style={styles.divider} />
           <View style={styles.fieldRow}>
             <View style={{ flex: 1 }}>
@@ -596,10 +576,11 @@ function Entry() {
                           {Object.entries(v.faults).map(([fk, f]) => {
                             const on = form.wallSquatFaults.includes(fk);
                             return (
-                              <Chip
+                              <ChoiceChip
                                 key={fk}
+                                multiple
+                                label={f.buttonLabel}
                                 selected={on}
-                                showSelectedCheck
                                 onPress={() =>
                                   update({
                                     wallSquatFaults: on
@@ -607,11 +588,7 @@ function Entry() {
                                       : [...form.wallSquatFaults, fk],
                                   })
                                 }
-                                style={[styles.chip, on && { backgroundColor: B.greenSoft }]}
-                                compact
-                              >
-                                {f.buttonLabel}
-                              </Chip>
+                              />
                             );
                           })}
                         </View>
@@ -872,7 +849,6 @@ const styles = StyleSheet.create({
   faults: { paddingBottom: 12, gap: 6 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12, paddingLeft: 68 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { backgroundColor: B.background },
   progressText: { fontSize: 15, fontWeight: '600', color: B.text },
   track: { height: 8, borderRadius: 4, backgroundColor: B.border, overflow: 'hidden', marginTop: 8, marginBottom: 4 },
   fill: { height: 8, borderRadius: 4, backgroundColor: B.green },

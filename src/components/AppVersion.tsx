@@ -1,7 +1,7 @@
 import { Text } from 'react-native-paper';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
-import { format } from 'date-fns';
+import { shortDate } from '@/src/lib/dates';
 
 /**
  * What's actually running, read from the binary and the OTA update. Nothing to
@@ -17,7 +17,7 @@ export function AppVersion() {
   if (__DEV__ || !Updates.isEnabled) {
     update = 'Development build';
   } else if (!Updates.isEmbeddedLaunch && Updates.updateId) {
-    const when = Updates.createdAt ? format(Updates.createdAt, 'MMM d, yyyy') : '';
+    const when = Updates.createdAt ? shortDate(Updates.createdAt, true) : '';
     update = `Update ${when} · ${Updates.updateId.slice(0, 7)}`.replace('  ', ' ');
   }
 

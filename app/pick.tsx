@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
-import { Chip, Icon, Searchbar, Text } from 'react-native-paper';
+import { Icon, Searchbar, Text } from 'react-native-paper';
 import { Stack, router, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { NavigationProp, ParamListBase } from '@react-navigation/native';
+import type { NavigationProp, ParamListBase } from 'expo-router/react-navigation';
 import { CardRow, CardSlice, cardStyles } from '@/src/components/Cards';
 import { AppButton } from '@/src/components/AppButton';
+import { ChoiceChip } from '@/src/components/ChoiceChip';
+import { PinnedFooter } from '@/src/components/PinnedFooter';
 import { currentPick, filterPickItems, finishPick, subscribePick, type PickRequest } from '@/src/lib/picker';
 import { palette } from '@/src/theme';
 
@@ -55,8 +57,12 @@ function PickBody({ req }: { req: PickRequest }) {
   // Leaving without choosing (Back button, swipe back) counts as cancel. This
   // listens for the screen being removed rather than using an effect cleanup,
   // which React can run early in development. After a choice it's a no-op.
+  // The event comes just after the cleanup, so stop listening a moment later.
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  useEffect(() => navigation.addListener('beforeRemove', () => finishPick(req.key, null)), [navigation, req]);
+  useEffect(() => {
+    const stop = navigation.addListener('removed', () => finishPick(req.key, null));
+    return () => queueMicrotask(stop);
+  }, [navigation, req]);
 
   const rows = useMemo<Row[]>(() => {
     const { custom, items } = filterPickItems(req.items, query, req.allowCustom, filter);
@@ -96,7 +102,6 @@ function PickBody({ req }: { req: PickRequest }) {
           onChangeText={setQuery}
           autoCorrect={false}
           autoCapitalize="none"
-          style={{ backgroundColor: palette.surface }}
         />
       </View>
       {req.filters?.length ? (
@@ -107,21 +112,14 @@ function PickBody({ req }: { req: PickRequest }) {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.chips}
           >
-            {req.filters.map((f) => {
-              const on = f.id === filter;
-              return (
-                <Chip
-                  key={f.id || '__all'}
-                  selected={on}
-                  showSelectedCheck
-                  onPress={() => setFilter(f.id)}
-                  style={on ? { backgroundColor: palette.primarySoft } : { backgroundColor: palette.surface }}
-                  compact
-                >
-                  {f.label}
-                </Chip>
-              );
-            })}
+            {req.filters.map((f) => (
+              <ChoiceChip
+                key={f.id || '__all'}
+                label={f.label}
+                selected={f.id === filter}
+                onPress={() => setFilter(f.id)}
+              />
+            ))}
           </ScrollView>
           {chip?.hint ? <Text style={[cardStyles.muted, styles.hint]}>{chip.hint}</Text> : null}
         </View>
@@ -131,7 +129,7 @@ function PickBody({ req }: { req: PickRequest }) {
         keyExtractor={(r) => (r.kind === 'custom' ? '__custom' : r.id)}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={[styles.list, { paddingBottom: (req.multiple ? 96 : 24) + insets.bottom }]}
+        contentContainerStyle={[styles.list, { paddingBottom: req.multiple ? 24 : 24 + insets.bottom }]}
         ListEmptyComponent={
           <Text style={[cardStyles.muted, { paddingTop: 8 }]}>
             {query.trim()
@@ -167,9 +165,9 @@ function PickBody({ req }: { req: PickRequest }) {
         }}
       />
       {req.multiple ? (
-        <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+        <PinnedFooter>
           <AppButton onPress={done}>{chosen.length ? `Done · ${chosen.length} selected` : 'Done'}</AppButton>
-        </View>
+        </PinnedFooter>
       ) : null}
     </View>
   );
@@ -183,15 +181,4 @@ const styles = StyleSheet.create({
   chips: { gap: 8, paddingHorizontal: 16 },
   hint: { paddingHorizontal: 16, paddingTop: 6 },
   list: { paddingHorizontal: 16, paddingTop: 4, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  footer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    backgroundColor: palette.background,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.border,
-  },
 });

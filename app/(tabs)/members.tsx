@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Alert, SectionList, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Dialog, Icon, IconButton, Menu, Portal, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
-import { format } from 'date-fns';
+import { ActivityIndicator, Dialog, Icon, IconButton, Menu, Portal, Searchbar, Text } from 'react-native-paper';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useMembers } from '@/src/hooks/useMembers';
 import { deactivateUser, demoteAdmin, promoteAdmin, reinstateUser } from '@/src/firebase/fn';
@@ -10,6 +9,9 @@ import { palette } from '@/src/theme';
 import { CardRow, CardSlice, SectionHeader, cardStyles } from '@/src/components/Cards';
 import type { AppUser } from '@/src/types';
 import { groupMembers, type MemberSort } from '@/src/lib/members';
+import { SegmentedToggle } from '@/src/components/SegmentedToggle';
+import { shortDate } from '@/src/lib/dates';
+import { errorMessage } from '@/src/lib/errors';
 import { AppButton } from '@/src/components/AppButton';
 import { AccessSheet } from '@/src/components/admin/AccessSheet';
 import { accessLine, accessOf } from '@/src/lib/access';
@@ -40,7 +42,7 @@ export default function Members() {
       await deactivateUser({ uid: confirm.uid });
       setConfirm(null);
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t remove them', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(false);
     }
@@ -53,7 +55,7 @@ export default function Members() {
       await reinstateUser({ uid: reinstate.uid });
       setReinstate(null);
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t reinstate them', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(false);
     }
@@ -70,7 +72,7 @@ export default function Members() {
       }
       setAdminAction(null);
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t change that', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(false);
     }
@@ -182,7 +184,7 @@ export default function Members() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 {showAlert ? <Icon source="alert-circle" color={palette.danger} size={14} /> : null}
                 <Text style={[cardStyles.muted, showAlert && { color: palette.danger }]}>
-                  {last ? `Last attended ${format(last, 'PP')}` : 'No attendance on record'}
+                  {last ? `Last attended ${shortDate(last, true)}` : 'No attendance on record'}
                   {missed > 0 && !isEvicted ? ` · missed ${missed}` : ''}
                 </Text>
               </View>
@@ -224,14 +226,13 @@ export default function Members() {
           onChangeText={setQuery}
           autoCorrect={false}
           autoCapitalize="none"
-          style={{ backgroundColor: palette.surface }}
         />
         {/* Sorting by attendance is an admin tool; members just see A–Z. */}
         {isAdmin ? (
-          <SegmentedButtons
+          <SegmentedToggle<MemberSort>
             value={sort}
-            onValueChange={(v) => setSort(v as MemberSort)}
-            buttons={[
+            onChange={setSort}
+            options={[
               { value: 'name', label: 'Name' },
               { value: 'lastAttended', label: 'Last attended' },
             ]}

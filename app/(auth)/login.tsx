@@ -6,6 +6,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { authErrorMessage } from '@/src/lib/authErrors';
+import { Field } from '@/src/components/Field';
 import { AppButton } from '@/src/components/AppButton';
 
 export default function Login() {
@@ -16,7 +17,10 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<TextInputInstance>(null);
 
+  const ready = !!email.trim() && !!password;
+
   async function submit() {
+    if (!ready || busy) return;
     setErr(null);
     setBusy(true);
     try {
@@ -38,9 +42,9 @@ export default function Login() {
         </AppButton>
       }
     >
-      <TextInput
-        mode="outlined"
+      <Field
         label="Email"
+        required
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -51,10 +55,10 @@ export default function Login() {
         onSubmitEditing={() => passwordRef.current?.focus()}
         submitBehavior="submit"
       />
-      <TextInput
+      <Field
         ref={passwordRef}
-        mode="outlined"
         label="Password"
+        required
         value={password}
         onChangeText={setPassword}
         secureTextEntry={!showPassword}
@@ -71,7 +75,7 @@ export default function Login() {
         }
       />
       {err ? <HelperText type="error">{err}</HelperText> : null}
-      <AppButton onPress={submit} loading={busy} disabled={busy}>
+      <AppButton onPress={submit} loading={busy} disabled={busy || !ready}>
         Log in
       </AppButton>
       <View style={{ alignItems: 'center' }}>

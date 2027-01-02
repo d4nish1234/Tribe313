@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { HelperText, TextInput } from 'react-native-paper';
+import { HelperText } from 'react-native-paper';
 import { router } from 'expo-router';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { authErrorMessage } from '@/src/lib/authErrors';
+import { Field } from '@/src/components/Field';
 import { AppButton } from '@/src/components/AppButton';
 
 export default function Forgot() {
@@ -13,7 +14,10 @@ export default function Forgot() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const ready = !!email.trim();
+
   async function submit() {
+    if (!ready || busy) return;
     setMsg(null);
     setErr(null);
     setBusy(true);
@@ -37,9 +41,9 @@ export default function Forgot() {
         </AppButton>
       }
     >
-      <TextInput
-        mode="outlined"
+      <Field
         label="Email"
+        required
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -51,7 +55,7 @@ export default function Forgot() {
       />
       {msg ? <HelperText type="info">{msg}</HelperText> : null}
       {err ? <HelperText type="error">{err}</HelperText> : null}
-      <AppButton onPress={submit} loading={busy} disabled={busy}>
+      <AppButton onPress={submit} loading={busy} disabled={busy || !ready}>
         Send reset email
       </AppButton>
     </AuthScreen>

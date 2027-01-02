@@ -6,17 +6,26 @@ import { AppButton } from './AppButton';
 import { CardRow } from './Cards';
 import { BottomSheet } from '@/src/benchmark/components/BottomSheet';
 import { B } from '@/src/benchmark/theme';
+import { fullDate } from '@/src/lib/dates';
+import { formatTimeOfDay } from '@/src/lib/recurrence';
 import { Text } from 'react-native-paper';
+
+/** Times are picked in steps of this many minutes. */
+const MINUTE_STEP = 5;
 
 /**
  * The picker needs a Date, but this is only a calendar date. Build it at noon
  * so no timezone or daylight-saving change can move it to another day.
  */
-function toDate(date: string): Date {
+function dateOf(date: string): Date {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(y, m - 1, d, 12, 0, 0, 0);
 }
-const toValue = (date: Date) => format(date, 'yyyy-MM-dd');
+/** Likewise only a time: put it on a day with no daylight-saving change. */
+function timeOf(time: string): Date {
+  const [h, m] = time.split(':').map(Number);
+  return new Date(2027, 0, 1, h, m, 0, 0);
+}
 
 /**
  * A date row ('Tue, 5 Jan 2027 ›') that opens the phone's own calendar: on
@@ -25,34 +34,76 @@ const toValue = (date: Date) => format(date, 'yyyy-MM-dd');
  * out. Values are 'YYYY-MM-DD'.
  */
 export function DateField({
-  label,
-  value,
-  onChange,
   min,
   max,
-  first,
-  disabled,
-}: {
+  ...rest
+}: FieldProps & {
+  min?: string;
+  max?: string;
+}) {
+  return (
+    <PickerRow
+      {...rest}
+      mode="date"
+      shown={fullDate(rest.value)}
+      toPicker={dateOf}
+      fromPicker={(d) => format(d, 'yyyy-MM-dd')}
+      limits={{ minimumDate: min ? dateOf(min) : undefined, maximumDate: max ? dateOf(max) : undefined }}
+    />
+  );
+}
+
+/** A time row ('8:00 AM ›'), the same way: a wheel on iOS, the system's clock on Android. Values are 'HH:mm'. */
+export function TimeField(props: FieldProps) {
+  return (
+    <PickerRow
+      {...props}
+      mode="time"
+      shown={formatTimeOfDay(props.value)}
+      toPicker={timeOf}
+      fromPicker={(d) => format(d, 'HH:mm')}
+      limits={{ minuteInterval: MINUTE_STEP }}
+    />
+  );
+}
+
+interface FieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  min?: string;
-  max?: string;
   first?: boolean;
   disabled?: boolean;
+}
+
+function PickerRow({
+  label,
+  value,
+  onChange,
+  first,
+  disabled,
+  mode,
+  shown,
+  toPicker,
+  fromPicker,
+  limits,
+}: FieldProps & {
+  mode: 'date' | 'time';
+  shown: string;
+  toPicker: (value: string) => Date;
+  fromPicker: (date: Date) => string;
+  limits: { minimumDate?: Date; maximumDate?: Date; minuteInterval?: 5 };
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
-  const limits = { minimumDate: min ? toDate(min) : undefined, maximumDate: max ? toDate(max) : undefined };
 
   const show = () => {
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
-        value: toDate(value),
-        mode: 'date',
+        value: toPicker(value),
+        mode,
         ...limits,
         onChange: (e, d) => {
-          if (e.type === 'set' && d) onChange(toValue(d));
+          if (e.type === 'set' && d) onChange(fromPicker(d));
         },
       });
       return;
@@ -66,7 +117,7 @@ export function DateField({
       <CardRow
         first={first}
         title={label}
-        right={<Text style={styles.value}>{format(toDate(value), 'EEE, d MMM yyyy')}</Text>}
+        right={<Text style={styles.value}>{shown}</Text>}
         onPress={disabled ? undefined : show}
         chevron={disabled ? null : 'forward'}
         accessibilityRole={disabled ? 'text' : 'button'}
@@ -95,13 +146,14 @@ export function DateField({
           }
         >
           <DateTimePicker
-            value={toDate(draft)}
-            mode="date"
-            display="inline"
+            value={toPicker(draft)}
+            mode={mode}
+            display={mode === 'date' ? 'inline' : 'spinner'}
             accentColor={B.green}
             themeVariant="light"
             {...limits}
-            onChange={(_, d) => d && setDraft(toValue(d))}
+            style={styles.picker}
+            onChange={(_, d) => d && setDraft(fromPicker(d))}
           />
         </BottomSheet>
       ) : null}
@@ -111,6 +163,7 @@ export function DateField({
 
 const styles = StyleSheet.create({
   value: { fontSize: 15, fontWeight: '600', color: B.text },
+  picker: { alignSelf: 'center' },
   buttons: { flexDirection: 'row', gap: 10, marginTop: 12 },
   btn: { flex: 1 },
 });

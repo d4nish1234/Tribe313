@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useLeaderboard } from '@/src/benchmark/hooks';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/components/Explain';
-import { shortDate } from '@/src/benchmark/components/Charts';
-import { B, TAP } from '@/src/benchmark/theme';
+import { SegmentedToggle } from '@/src/components/SegmentedToggle';
+import { shortDate } from '@/src/lib/dates';
+import { B } from '@/src/benchmark/theme';
 import { refreshMyRow, refreshWholeBoard } from '@/src/benchmark/boardRefresh';
 import { isDemoAccount, rowsForReal } from '@/src/lib/members';
 import { useRealMembers } from '@/src/hooks/useMembers';
@@ -137,28 +138,15 @@ function Leaderboard() {
       contentContainerStyle={cardStyles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void pull()} tintColor={B.green} />}
     >
-      <View style={styles.switchRow} accessibilityRole="radiogroup">
-        {(
-          [
-            ['improved', 'Most improved'],
-            ['score', 'Top score'],
-            ...(challenge ? ([['challenge', 'Challenge']] as const) : []),
-          ] as const
-        ).map(([key, label], i) => {
-          const on = board === key;
-          return (
-            <Pressable
-              key={key}
-              onPress={() => setBoard(key)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              style={[styles.option, i > 0 && styles.divider, on && styles.optionOn]}
-            >
-              <Text style={[styles.optionText, on && styles.optionTextOn]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentedToggle<typeof board>
+        value={board}
+        onChange={setBoard}
+        options={[
+          { value: 'improved', label: 'Most improved' },
+          { value: 'score', label: 'Top score' },
+          ...(challenge ? [{ value: 'challenge' as const, label: 'Challenge' }] : []),
+        ]}
+      />
       {board === 'challenge' && challenge && now ? (
         <>
           <Text style={styles.caption}>Who’s keeping up with {challengeTitle(challenge)}</Text>
@@ -246,19 +234,6 @@ function Row({ r, board, first, mine }: { r: Ranked; board: Board; first: boolea
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  switchRow: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: B.border,
-    borderRadius: 10,
-    overflow: 'hidden',
-    backgroundColor: B.surface,
-  },
-  option: { flex: 1, minHeight: TAP, alignItems: 'center', justifyContent: 'center' },
-  divider: { borderLeftWidth: 1, borderLeftColor: B.border },
-  optionOn: { backgroundColor: B.green },
-  optionText: { fontSize: 15, fontWeight: '600', color: B.text },
-  optionTextOn: { color: '#FFFFFF' },
   captionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   caption: { flex: 1, color: B.muted, fontSize: 13 },
   empty: { color: B.muted, textAlign: 'center', marginTop: 24, paddingHorizontal: 16 },

@@ -1,12 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { HelperText, IconButton, Text, TextInput } from 'react-native-paper';
+import { HelperText, IconButton, Text } from 'react-native-paper';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { AppButton } from '@/src/components/AppButton';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { DateField } from '@/src/components/DateField';
+import { Field } from '@/src/components/Field';
+import { FormScroll } from '@/src/components/FormScroll';
+import { errorMessage } from '@/src/lib/errors';
 import { B, TAP } from '@/src/benchmark/theme';
 import { REGION_FILTERS, exercisePickItems } from '@/src/benchmark/exercisePicker';
 import { exerciseLibrary } from '@/src/benchmark/exercises';
@@ -110,7 +113,7 @@ function Details({ challenge: c, today }: { challenge: Challenge; today: string 
             await deleteChallenge(c.id);
             router.back();
           } catch (e: any) {
-            setError(`Couldn’t delete: ${String(e?.message ?? e).replace(/\.$/, '')}. Try again.`);
+            setError(errorMessage(e, 'Couldn’t delete. Check your internet and try again.'));
             setBusy(false);
           }
         },
@@ -263,7 +266,7 @@ function Form({ saved, today, all }: { saved: Challenge | null; today: string; a
         );
         router.back();
       } catch (e: any) {
-        setError(`Couldn’t save: ${String(e?.message ?? e).replace(/\.$/, '')}. Try again.`);
+        setError(errorMessage(e, 'Couldn’t save. Check your internet and try again.'));
         setBusy(false);
       }
     };
@@ -290,7 +293,7 @@ function Form({ saved, today, all }: { saved: Challenge | null; today: string; a
             await deleteChallenge(saved.id);
             router.back();
           } catch (e: any) {
-            setError(`Couldn’t delete: ${String(e?.message ?? e).replace(/\.$/, '')}. Try again.`);
+            setError(errorMessage(e, 'Couldn’t delete. Check your internet and try again.'));
             setBusy(false);
           }
         },
@@ -300,13 +303,12 @@ function Form({ saved, today, all }: { saved: Challenge | null; today: string; a
 
   const days = lengthOf(start, end);
   return (
-    <ScrollView
+    <FormScroll
       style={{ backgroundColor: B.background }}
       contentContainerStyle={[cardStyles.content, { paddingBottom: 24 + insets.bottom }]}
-      keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: saved ? challengeTitle(saved) : 'New challenge' }} />
-      <TextInput
+      <Field
         label="Name (optional)"
         placeholder={rows.length ? namesLine(rows.map((r) => r.name)) : 'e.g. Holiday challenge'}
         value={name}
@@ -342,8 +344,7 @@ function Form({ saved, today, all }: { saved: Challenge | null; today: string; a
                 {r.name}
               </Text>
             </Pressable>
-            <TextInput
-              mode="outlined"
+            <Field
               dense
               value={r.goalText}
               placeholder="Reps"
@@ -416,7 +417,7 @@ function Form({ saved, today, all }: { saved: Challenge | null; today: string; a
           ? 'It starts today. Once saved, it can’t be changed.'
           : `Members see it on ${shortDate(start)}. Until then you can change or delete it.`}
       </Text>
-    </ScrollView>
+    </FormScroll>
   );
 }
 

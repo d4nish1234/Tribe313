@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Chip, Icon, Text, TextInput } from 'react-native-paper';
+import { Icon, Text } from 'react-native-paper';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '@/src/components/AppButton';
+import { ChoiceChip } from '@/src/components/ChoiceChip';
+import { Field } from '@/src/components/Field';
+import { PinnedFooter } from '@/src/components/PinnedFooter';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { ExerciseThumb } from '@/src/components/workout/ExerciseThumb';
 import { REGION_LABELS, exerciseLibrary } from '@/src/benchmark/exercises';
@@ -20,7 +22,6 @@ import { palette } from '@/src/theme';
  */
 export default function WorkoutItem() {
   const { id, itemId, sectionId } = useLocalSearchParams<{ id: string; itemId?: string; sectionId?: string }>();
-  const insets = useSafeAreaInsets();
   // The draft as this screen opened; it can't change underneath it (the review screen is behind).
   const [draft] = useState(() => getWorkoutDraft(id));
   const found = draft?.sections.flatMap((s) => s.items.map((it) => ({ it, s }))).find((x) => x.it.id === itemId);
@@ -86,7 +87,10 @@ export default function WorkoutItem() {
   }
 
   function remove() {
-    setWorkoutDraft(id, removeItem(getWorkoutDraft(id) ?? draft!, item!.id));
+    // Not `item!.id`: the React Compiler takes the ! at its word and reads it on
+    // every render, which crashed this screen when adding (there's no item yet).
+    const itemToRemove = item?.id;
+    if (itemToRemove) setWorkoutDraft(id, removeItem(getWorkoutDraft(id) ?? draft!, itemToRemove));
     router.back();
   }
 
@@ -123,8 +127,8 @@ export default function WorkoutItem() {
         </CardBox>
 
         <SectionHeader title="How much" />
-        <TextInput
-          label="Sets and reps"
+        <Field
+          label="Sets and reps (optional)"
           value={dose}
           onChangeText={setDose}
           maxLength={WORKOUT_LIMITS.dose}
@@ -135,27 +139,20 @@ export default function WorkoutItem() {
           <>
             <SectionHeader title="Part of" />
             <View style={styles.chips}>
-              {sections.map((s, i) => {
-                const on = s.id === section;
-                return (
-                  <Chip
-                    key={s.id}
-                    selected={on}
-                    showSelectedCheck
-                    onPress={() => setSection(s.id)}
-                    style={on ? { backgroundColor: palette.primarySoft } : { backgroundColor: palette.surface }}
-                    accessibilityState={{ selected: on }}
-                  >
-                    {sectionLabel(s) || `Part ${i + 1}`}
-                  </Chip>
-                );
-              })}
+              {sections.map((s, i) => (
+                <ChoiceChip
+                  key={s.id}
+                  label={sectionLabel(s) || `Part ${i + 1}`}
+                  selected={s.id === section}
+                  onPress={() => setSection(s.id)}
+                />
+              ))}
             </View>
           </>
         ) : null}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+      <PinnedFooter>
         <AppButton onPress={done} disabled={!name.trim()}>
           Done
         </AppButton>
@@ -164,7 +161,7 @@ export default function WorkoutItem() {
             Remove exercise
           </AppButton>
         ) : null}
-      </View>
+      </PinnedFooter>
     </View>
   );
 }
@@ -175,5 +172,4 @@ const styles = StyleSheet.create({
   warnText: { flex: 1, fontSize: 14, lineHeight: 20, color: '#5C2700' },
   change: { fontSize: 15, fontWeight: '600', color: palette.primary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  footer: { paddingHorizontal: 16, paddingTop: 12, gap: 4, backgroundColor: palette.background },
 });

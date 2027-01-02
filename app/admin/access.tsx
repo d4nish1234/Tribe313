@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, HelperText, Searchbar, Switch, Text } from 'react-native-paper';
 import { Redirect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useMembers } from '@/src/hooks/useMembers';
 import { CardBox, cardStyles } from '@/src/components/Cards';
+import { ChoiceChip } from '@/src/components/ChoiceChip';
 import { B, TAP } from '@/src/benchmark/theme';
 import { withoutDemo } from '@/src/lib/members';
 import { matchesWords } from '@/src/lib/search';
@@ -69,20 +70,9 @@ export default function MemberAccessScreen() {
     >
       <Searchbar placeholder="Search members" value={query} onChangeText={setQuery} />
       <View style={styles.chips} accessibilityRole="radiogroup">
-        {FILTERS.map(([key, label]) => {
-          const on = filter === key;
-          return (
-            <Pressable
-              key={key}
-              onPress={() => setFilter(key)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              style={[styles.chip, on && styles.chipOn]}
-            >
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
-            </Pressable>
-          );
-        })}
+        {FILTERS.map(([key, label]) => (
+          <ChoiceChip key={key} label={label} selected={filter === key} onPress={() => setFilter(key)} />
+        ))}
       </View>
       {error ? <HelperText type="error">{error}</HelperText> : null}
 
@@ -132,18 +122,6 @@ export default function MemberAccessScreen() {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    minHeight: 36,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: B.border,
-    backgroundColor: B.surface,
-    justifyContent: 'center',
-  },
-  chipOn: { backgroundColor: B.green, borderColor: B.green },
-  chipText: { fontSize: 13, fontWeight: '600', color: B.text },
-  chipTextOn: { color: '#FFFFFF' },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10 },
   headText: { fontSize: 12, fontWeight: '700', color: B.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
   col: { width: 88, alignItems: 'center', textAlign: 'center' },

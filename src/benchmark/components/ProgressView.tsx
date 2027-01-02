@@ -24,7 +24,9 @@ import { BottomSheet } from './BottomSheet';
 import { displayResult } from './display';
 import { ExplainProvider, InfoLink, useExplain } from './Explain';
 import { TestPlanBody } from './TestPlan';
-import { ScoreChart, Sparkline, shortDate } from './Charts';
+import { ScoreChart, Sparkline } from './Charts';
+import { shortDate } from '@/src/lib/dates';
+import { errorMessage } from '@/src/lib/errors';
 
 /**
  * A member's progress: score over time, each test's trend since their first
@@ -68,7 +70,7 @@ export function ProgressView({
         members: [{ name: name || 'Me', heightIn, sessions }],
       });
     } catch (e: any) {
-      Alert.alert('Couldn’t create PDF', String(e?.message ?? e));
+      Alert.alert('Couldn’t create PDF', errorMessage(e, 'Please try again.'));
     } finally {
       setExporting(false);
     }

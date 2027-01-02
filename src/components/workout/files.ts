@@ -1,3 +1,4 @@
+import { PlainError } from '@/src/lib/errors';
 import { WORKOUT_LIMITS } from '@/src/lib/workout';
 
 /** A photo or PDF ready to send to readWorkout. Photos are shrunk to JPEG first. */
@@ -31,7 +32,7 @@ async function shrink(uri: string): Promise<{ uri: string; data: string }> {
     image = await ctx.renderAsync();
   }
   const out = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
-  if (!out.base64) throw new Error('Could not read that photo.');
+  if (!out.base64) throw new PlainError('Could not read that photo.');
   return { uri: out.uri, data: out.base64 };
 }
 
@@ -50,7 +51,7 @@ async function photos(assets: Asset[]): Promise<PickedFile[]> {
 export async function takePhoto(): Promise<PickedFile[] | null> {
   const ImagePicker = await import('expo-image-picker');
   const perm = await ImagePicker.requestCameraPermissionsAsync();
-  if (!perm.granted) throw new Error('Camera access is off for 313 Tribe. You can turn it on in Settings.');
+  if (!perm.granted) throw new PlainError('Camera access is off for 313 Tribe. You can turn it on in Settings.');
   const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
   return res.canceled ? null : photos(res.assets);
 }
@@ -79,7 +80,7 @@ export async function chooseFiles(limit: number): Promise<PickedFile[] | null> {
   const out: PickedFile[] = [];
   for (const a of res.assets.slice(0, limit)) {
     if (a.mimeType === 'application/pdf' || a.name.toLowerCase().endsWith('.pdf')) {
-      if ((a.size ?? 0) > MAX_PDF_BYTES) throw new Error(`“${a.name}” is too big. Try a PDF under 6 MB, or a photo of it.`);
+      if ((a.size ?? 0) > MAX_PDF_BYTES) throw new PlainError(`“${a.name}” is too big. Try a PDF under 6 MB, or a photo of it.`);
       const { readAsStringAsync } = await import('expo-file-system/legacy');
       const data = await readAsStringAsync(a.uri, { encoding: 'base64' });
       out.push({ key: key(), uri: a.uri, data, mimeType: 'application/pdf', name: a.name });

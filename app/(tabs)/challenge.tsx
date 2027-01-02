@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Snackbar, Text } from 'react-native-paper';
-import { format, parseISO } from 'date-fns';
+import { dayDate } from '@/src/lib/dates';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/contexts/AuthContext';
@@ -310,7 +310,7 @@ function Today({
 
         <View style={styles.todayCard}>
           <Text style={styles.section} accessibilityRole="header">
-            Today · {format(parseISO(today), 'EEE d MMM')}
+            Today · {dayDate(today)}
           </Text>
           <Text style={styles.todayLine}>{todayLine}</Text>
           <Dial

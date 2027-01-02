@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { layoutPoints, type Point, type ScorePoint } from '../engine/progress';
 import { B } from '../theme';
+import { shortDate } from '@/src/lib/dates';
 
 /**
  * Small charts for the Progress screen, in the brand green on white: a 2px
@@ -21,16 +22,6 @@ function linePath(pts: { x: number; y: number }[]) {
 function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   const [width, setWidth] = useState(0);
   return [width, (e) => setWidth(Math.round(e.nativeEvent.layout.width))];
-}
-
-/** "Nov 9" or "Nov 9, 2025" when the series spans years. */
-export function shortDate(iso: string, withYear = false): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    ...(withYear ? { year: 'numeric' } : {}),
-  });
 }
 
 /**

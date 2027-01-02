@@ -1,4 +1,4 @@
-import { choiceFromSeries, dateKey, fitChoice, repeatChoices, ruleFromForm, timeKey } from '../seriesForm';
+import { choiceFromSeries, dateKey, fitChoice, fromKeys, repeatChoices, ruleFromForm, timeKey } from '../seriesForm';
 
 const at = (y: number, m: number, d: number, h = 8, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -65,5 +65,12 @@ describe('fitChoice', () => {
   it('swaps a monthly choice the new date rules out', () => {
     expect(fitChoice('monthly-last', repeatChoices(at(2026, 11, 14)))).toBe('monthly');
     expect(fitChoice('monthly', repeatChoices(at(2026, 10, 31)))).toBe('monthly-last');
+  });
+});
+
+describe('fromKeys', () => {
+  it('undoes dateKey and timeKey', () => {
+    const d = at(2027, 1, 5, 16, 35);
+    expect(fromKeys(dateKey(d), timeKey(d))).toEqual(d);
   });
 });

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import { router } from 'expo-router';
-import { format, parseISO } from 'date-fns';
+import { dayDate } from '@/src/lib/dates';
 import { useEventSeriesList } from '@/src/hooks/useEventSeries';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
 import { AppButton } from '@/src/components/AppButton';
@@ -57,7 +57,7 @@ function SeriesRow({ s, first, now }: { s: EventSeries; first: boolean; now: num
         <>
           <Text style={cardStyles.muted}>{when}</Text>
           <Text style={cardStyles.muted}>
-            {next ? `Next: ${format(parseISO(next.date), 'EEE, MMM d')}` : 'Ended'}
+            {next ? `Next: ${dayDate(next.date)}` : 'Ended'}
           </Text>
         </>
       }

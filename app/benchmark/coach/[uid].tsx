@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Text, TextInput } from 'react-native-paper';
+import { Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Text } from 'react-native-paper';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/contexts/AuthContext';
@@ -21,6 +21,9 @@ import { CardRow, rowDivider } from '@/src/components/Cards';
 import { pickOne } from '@/src/lib/picker';
 import { REGION_FILTERS, exercisePickItems } from '@/src/benchmark/exercisePicker';
 import { AppButton } from '@/src/components/AppButton';
+import { Field } from '@/src/components/Field';
+import { FormScroll } from '@/src/components/FormScroll';
+import { errorMessage } from '@/src/lib/errors';
 
 export default function MemberScreen() {
   return (
@@ -97,7 +100,7 @@ function Member() {
       setSets('');
       setNote('');
     } catch (e: any) {
-      Alert.alert('Couldn’t add', String(e?.message ?? e));
+      Alert.alert('Couldn’t add', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setAdding(false);
     }
@@ -112,15 +115,14 @@ function Member() {
     try {
       await removeAssignment(uid, id);
     } catch (e: any) {
-      Alert.alert('Couldn’t remove', String(e?.message ?? e));
+      Alert.alert('Couldn’t remove', errorMessage(e, 'Check your internet and try again.'));
     }
   };
 
   return (
-    <ScrollView
+    <FormScroll
       style={{ backgroundColor: B.background }}
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: name }} />
 
@@ -238,23 +240,19 @@ function Member() {
           />
         </View>
         {exercise ? (
-          <TextInput
-            mode="outlined"
-            label="Sets and reps"
+          <Field
+            label="Sets and reps (optional)"
             value={sets}
             onChangeText={setSets}
             placeholder="e.g. 3×10"
-            activeOutlineColor={B.green}
             maxLength={60}
           />
         ) : null}
-        <TextInput
-          mode="outlined"
+        <Field
           label="Note (optional)"
           value={note}
           onChangeText={setNote}
           placeholder="e.g. every morning"
-          activeOutlineColor={B.green}
           maxLength={200}
         />
         <AppButton
@@ -265,7 +263,7 @@ function Member() {
           Add
         </AppButton>
       </View>
-    </ScrollView>
+    </FormScroll>
   );
 }
 

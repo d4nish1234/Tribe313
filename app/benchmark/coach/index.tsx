@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, IconButton, SegmentedButtons, Text } from 'react-native-paper';
+import { ActivityIndicator, IconButton, Text } from 'react-native-paper';
 import { Stack, router } from 'expo-router';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { useMembers } from '@/src/hooks/useMembers';
@@ -8,6 +8,8 @@ import { latestVersion, getVersion } from '@/src/benchmark/registry';
 import { useAllBenchmarkProfiles, useAllBenchmarkSessions, useAssignmentCounts } from '@/src/benchmark/hooks';
 import { knownSessions, newestFirst, scoreSession } from '@/src/benchmark/engine/score';
 import { formatDate } from '@/src/benchmark/engine/format';
+import { SegmentedToggle } from '@/src/components/SegmentedToggle';
+import { errorMessage } from '@/src/lib/errors';
 import { ExplainProvider, InfoLink, useExplain } from '@/src/benchmark/components/Explain';
 import { LevelBadge } from '@/src/benchmark/components/Bits';
 import { displayResult } from '@/src/benchmark/components/display';
@@ -81,7 +83,7 @@ function Coach() {
           .map((r) => ({ name: r.name, heightIn: profiles[r.uid]?.heightIn ?? null, sessions: newestFirst(r.sessions) })),
       });
     } catch (e: any) {
-      Alert.alert('Couldn’t create PDF', String(e?.message ?? e));
+      Alert.alert('Couldn’t create PDF', errorMessage(e, 'Please try again.'));
     } finally {
       setExporting(false);
     }
@@ -122,10 +124,10 @@ function Coach() {
     <View style={{ flex: 1, backgroundColor: B.background }}>
       {header}
       <View style={styles.toolbar}>
-        <SegmentedButtons
+        <SegmentedToggle<CoachView>
           value={view}
-          onValueChange={(x) => setView(x as CoachView)}
-          buttons={[
+          onChange={setView}
+          options={[
             { value: 'list', label: 'Members' },
             { value: 'grid', label: 'Grid' },
             { value: 'progress', label: 'Progress' },

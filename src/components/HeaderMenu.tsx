@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, BackHandler, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getDefaultHeaderHeight } from '@react-navigation/elements';
+import { getDefaultHeaderHeight } from 'expo-router/react-navigation';
 import { Badge, Icon, IconButton, Portal } from 'react-native-paper';
 import { router, type Href } from 'expo-router';
 import { useAuth } from '@/src/contexts/AuthContext';

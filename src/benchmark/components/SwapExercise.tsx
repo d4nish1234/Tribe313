@@ -8,6 +8,7 @@ import { pickOne, type PickFilter } from '@/src/lib/picker';
 import { exerciseLibrary, type Exercise } from '../exercises';
 import { REGION_FILTERS, exercisePickItems, exerciseSubtitle } from '../exercisePicker';
 import { MAX_SWAPS, clearSwap, otherTestsUsing, setSwap, type PlanLine, type Swaps } from '../engine/swaps';
+import { errorMessage } from '@/src/lib/errors';
 import { saveSwaps, settleWithin } from '../data';
 import { B } from '../theme';
 import type { BenchmarkVersion } from '../types';
@@ -52,7 +53,7 @@ export function useSwapExercise(v: BenchmarkVersion, swaps: Swaps) {
     try {
       await settleWithin(saveSwaps(uid, name, next));
     } catch (e: any) {
-      Alert.alert('Couldn’t save', String(e?.message ?? e));
+      Alert.alert('Couldn’t save', errorMessage(e, 'Check your internet and try again.'));
     }
   };
 

@@ -13,6 +13,7 @@ import {
   toggleDay,
   weekSchedule,
 } from '@/src/lib/schedule';
+import { errorMessage } from '@/src/lib/errors';
 import { saveWorkoutDays, settleWithin } from '../data';
 import { B, TAP } from '../theme';
 import { BottomSheet } from './BottomSheet';
@@ -119,7 +120,7 @@ export function WorkoutDaysSheet({
       await settleWithin(saveWorkoutDays(uid, name, days));
       close();
     } catch (e: any) {
-      setError(`Couldn’t save your days: ${e?.message ?? e}. Try again.`);
+      setError(errorMessage(e, 'Couldn’t save your days. Check your internet and try again.'));
     } finally {
       setSaving(false);
     }

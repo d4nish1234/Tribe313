@@ -1,25 +1,26 @@
-import { View, type ViewStyle } from 'react-native';
-import { Card, Text } from 'react-native-paper';
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Text } from 'react-native-paper';
 import { palette } from '../theme';
 
-export function DangerZone({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+export function DangerZone({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return (
-    <Card
-      style={[
-        {
-          borderWidth: 1,
-          borderColor: palette.danger,
-          backgroundColor: 'rgba(215, 38, 61, 0.04)',
-        },
-        style,
-      ]}
-    >
-      <Card.Content style={{ gap: 12 }}>
-        <Text variant="titleMedium" style={{ color: palette.danger }}>
-          Danger zone
-        </Text>
-        <View>{children}</View>
-      </Card.Content>
-    </Card>
+    <View style={[styles.box, style]}>
+      <Text variant="titleMedium" style={{ color: palette.danger }} accessibilityRole="header">
+        Danger zone
+      </Text>
+      {children}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  box: {
+    borderWidth: 1,
+    borderColor: palette.danger,
+    borderRadius: 12,
+    backgroundColor: 'rgba(215, 38, 61, 0.04)',
+    padding: 16,
+    gap: 12,
+  },
+});

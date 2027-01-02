@@ -5,6 +5,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { useAuth } from '@/src/contexts/AuthContext';
+import { errorMessage } from '@/src/lib/errors';
 import { AppButton } from '@/src/components/AppButton';
 
 export default function Verify() {
@@ -21,8 +22,8 @@ export default function Verify() {
     try {
       await sendEmailVerification(auth.currentUser);
       setMsg('Verification email sent.');
-    } catch (e: any) {
-      setErr(e.message ?? 'Failed to send email');
+    } catch (e) {
+      setErr(errorMessage(e, 'Couldn’t send the email. Try again in a few minutes.'));
     } finally {
       setBusy(null);
     }
@@ -41,8 +42,8 @@ export default function Verify() {
       } else {
         setErr('Email not verified yet. Check your inbox (and spam).');
       }
-    } catch (e: any) {
-      setErr(e?.message ?? 'Couldn’t check. Try again.');
+    } catch (e) {
+      setErr(errorMessage(e, 'Couldn’t check. Try again.'));
     } finally {
       setBusy(null);
     }

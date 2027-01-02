@@ -6,7 +6,7 @@ The app is called **313 Tribe** (renamed from Tribe313 in 1.2.4). Use "313 Tribe
 - Firebase project `tribe-313`, emulator project `demo-tribe313`, the `tribe313` / `tribe313-functions` package names, the repo folder and the `builds/tribe313-*` file names.
 - Support page: `https://youngmomins.com/313Tribe/` (`/Tribe313` redirects there). The privacy policy keeps its URL, `/Tribe313-privacy-policy-and-account-deletion/`. The site is in `../TwoStrategy/young-momins-www`.
 
-Expo SDK 54 · expo-router 6 (typed routes) · React Native 0.81 · react-native-paper (MD3, light only) · Firebase JS SDK v12 (Auth, Firestore) · Cloud Functions v2 in `functions/`.
+Expo SDK 58 · expo-router 58 (typed routes) · React Native 0.88 · react-native-paper (MD3, light only) · Firebase JS SDK v12 (Auth, Firestore) · Cloud Functions v2 in `functions/`.
 
 ## Checks before calling something done
 - After every change, however small, run the `critique` skill (`.claude/skills/critique/SKILL.md`): review your own diff before calling it done, and report what you found. Look for bugs and edge cases, VoiceOver access (no buttons inside a tappable row), stale or frozen data, dev-mode double effects, dead code and missing tests. Fix what's clearly wrong and list what's left as a known trade-off.
@@ -36,6 +36,8 @@ Expo SDK 54 · expo-router 6 (typed routes) · React Native 0.81 · react-native
   - `cd ios && pod install && cd .. && npx expo run:ios`
   - `npx pod-install` has silently left `ios/Podfile.lock` unchanged before. Check that the new pod is listed in it.
   - `ios/` is gitignored.
+- expo-router 58 has its own copy of React Navigation. Import from `expo-router` or `expo-router/react-navigation`, never `@react-navigation/…`: that copy's theme and types don't apply to our screens. There's no `beforeRemove` event any more: use `usePreventRemove` to ask before leaving, and the `removed` event for clean-up.
+- The React Compiler believes a `!`: in `onPress={() => remove(item!.id)}` it reads `item.id` on every render, which crashes when `item` is null. Use `item?.id` and check it.
 - Load optional native modules lazily (`await import('expo-print')` inside the action) so a binary mismatch breaks only that action, not every screen that imports the file.
 
 ## Firestore
@@ -59,9 +61,22 @@ Expo SDK 54 · expo-router 6 (typed routes) · React Native 0.81 · react-native
 
 ## Shared UI (use these, don't restyle per screen)
 - Buttons: `AppButton` (`variant` primary/secondary/text, `tone` danger/onDark) and `AppFab`, in `src/components/AppButton.tsx`. Don't use Paper's `Button` or `FAB` directly.
+- Anything to type in (the keyboard must never cover the field or the main button):
+  - A screen with text fields scrolls in `FormScroll` (`src/components/FormScroll.tsx`), never in React Native's `KeyboardAvoidingView`: that resizes the screen, so the form moves while Paper's label is still animating and the field's outline jumps ahead of its label (the sign-in bug fixed Jan 2027).
+  - A button pinned under the scrolling part goes in `PinnedFooter`, after a plain `ScrollView` or `FlatList`.
+  - A pop-up with a text field is `FormDialog`, not Paper's `Dialog`: it sits above the keyboard from the start.
+  - All three are JS only. ilmTrack uses `react-native-keyboard-controller` for the same job; it's native, so adding it here means a version bump and a store build.
+- Text fields: `Field` (`src/components/Field.tsx`), outlined and white. Don't use Paper's `TextInput` directly.
+  - `required` adds the `*`; optional ones say "(optional)". The main button is always there but disabled until every required field is filled in (spaces don't count), and on an edit form until something changed.
+- Choosing: `SegmentedToggle` for a row of 2–4 options, `ChoiceChip` for filter pills. "On" is solid green everywhere; don't use Paper's `SegmentedButtons` or `Chip` for choices (they're gold, which is for badges).
+- Dates are day first, from `src/lib/dates.ts` (`fullDate` "Tue, 5 Jan 2027", `dayDate`, `shortDate`, `dateAndTime`), the same as in pushes. To pick one, `DateField` and `TimeField`, not the raw `DateTimePicker`.
+- Errors: `errorMessage(e, 'Couldn’t save. …')` (`src/lib/errors.ts`), never `e.message`: Firebase's own text mustn't reach the screen. Throw `PlainError` for a message written for people.
+- Switches save straight away, with no Save button.
+- A screen that opens as a sheet uses `sheetOptions` in `app/_layout.tsx`, which adds the X (`HeaderClose`).
+- Pop-ups, menus and search boxes are white through the theme's elevation colours (`src/theme.ts`). A `Snackbar` on a scrolling screen goes in a `Portal`, or it shows at the bottom of the page instead of the screen.
 - Lists: `SectionHeader`, `CardBox`, `CardRow` and `ExpandableCard` in `src/components/Cards.tsx`, plus `cardStyles.content` for screen padding. Don't use Paper's `Card` or `List.Item` for lists.
   - A `CardRow` with `onPress` is a single VoiceOver element, so don't put other buttons inside it. Leave `onPress` off when the row has its own buttons.
-- Header menu: `HeaderMenu` (`src/components/HeaderMenu.tsx`) is the ☰ on every tab's header (with the screen's (i) guide next to it on some tabs, see First-time sheets below). A full-width panel that drops from under the header: Settings for everyone; Admin (carpool locations, approvals and member access, `app/admin/index.tsx`, with a pending-count bubble), Coach and Challenges for admins only. Coaches keep all six bottom tabs, even with small labels, in this order: Training, Benchmark, Challenge, Sunday Runs, Members, Leaderboard (members see only the ones they have). New app-wide or admin screens go there, not as per-tab buttons or header icons.
+- Header menu: `HeaderMenu` (`src/components/HeaderMenu.tsx`) is the ☰ on every tab's header (with the screen's (i) guide next to it on some tabs, see First-time sheets below). A full-width panel that drops from under the header: Settings for everyone; Admin (carpool locations, approvals and member access, `app/admin/index.tsx`, with a pending-count bubble), Coach and Challenges for admins only. Coaches keep all six bottom tabs, in this order: Training, Benchmark, Challenge, Sunday Runs, Members, Leaderboard (members see only the ones they have). Sunday Runs and Leaderboard are "Runs" and "Board" in the tab bar so they fit, and in full in the header. New app-wide or admin screens go there, not as per-tab buttons or header icons.
 - Demo accounts: `isDemoAccount` in `src/lib/members.ts`. To leave them out of anything people see, use `withoutDemo(users)`, `rowsForReal(rows, users)` (uid-keyed rows such as leaderboard docs or challenge entries, keeping only real approved members) or the `useRealMembers()` hook, not a hand-written filter.
 - Search: `matchesWords` in `src/lib/search.ts` is the one search rule: every word must match, in any order, ignoring case and accents.
 - Choosing from a list: `await pickOne({...})` or `await pickMany({...})` from `src/lib/picker.ts`. It opens `app/pick.tsx`, a search field over card rows, and returns the chosen ids, or null on Back. Use it instead of building a new picker screen. Its options (`allowCustom`, `selected`, `keywords`, `note`, `filters` chips with item `tags`, …) are documented at the top of the file.

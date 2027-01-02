@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Alert, Platform, ScrollView, View } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { ActivityIndicator, Dialog, HelperText, Portal, Switch, Text, TextInput } from 'react-native-paper';
+import { Alert, View } from 'react-native';
+import { ActivityIndicator, Dialog, HelperText, Portal, Switch, Text } from 'react-native-paper';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { format, parseISO } from 'date-fns';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { db } from '@/src/firebase/config';
 import { geocodeAddress } from '@/src/firebase/fn';
@@ -13,9 +11,24 @@ import { useEventSeries } from '@/src/hooks/useEventSeries';
 import { useNow } from '@/src/hooks/useEvents';
 import { AppButton } from '@/src/components/AppButton';
 import { CardBox, CardRow, SectionHeader, cardStyles } from '@/src/components/Cards';
+import { DateField, TimeField } from '@/src/components/DateField';
+import { Field } from '@/src/components/Field';
+import { FormScroll } from '@/src/components/FormScroll';
+import { shortDate } from '@/src/lib/dates';
+import { errorMessage } from '@/src/lib/errors';
+import { eventReady } from '@/src/lib/eventForm';
 import { pickOne } from '@/src/lib/picker';
 import { describeRepeat, formatTimeOfDay, upcomingOccurrences, type SeriesRule } from '@/src/lib/recurrence';
-import { choiceFromSeries, fitChoice, repeatChoices, ruleFromForm, type RepeatChoice } from '@/src/lib/seriesForm';
+import {
+  choiceFromSeries,
+  dateKey,
+  fitChoice,
+  fromKeys,
+  repeatChoices,
+  ruleFromForm,
+  timeKey,
+  type RepeatChoice,
+} from '@/src/lib/seriesForm';
 import type { EventSeries } from '@/src/types';
 
 /** Create (id = 'new') or edit a recurring event. Opened from the Admin screen. */
@@ -47,13 +60,6 @@ export default function SeriesScreen() {
   return <SeriesForm key={series?.id ?? 'new'} series={series} />;
 }
 
-/** A Date whose local clock reads `date` `time`: the pickers show device time, we store Toronto time. */
-function toPickerDate(date: string, time: string): Date {
-  const [y, m, d] = date.split('-').map(Number);
-  const [h, min] = time.split(':').map(Number);
-  return new Date(y, m - 1, d, h, min);
-}
-
 function defaultStart(): Date {
   const d = new Date();
   d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); // next Saturday
@@ -71,16 +77,13 @@ function SeriesForm({ series }: { series: EventSeries | null }) {
   const [label, setLabel] = useState(series?.location.label ?? '');
   const [address, setAddress] = useState(series?.location.address ?? '');
   const [start, setStart] = useState(() =>
-    series ? toPickerDate(series.startDate, series.timeOfDay) : defaultStart(),
+    series ? fromKeys(series.startDate, series.timeOfDay) : defaultStart(),
   );
   const [pickedChoice, setChoice] = useState<RepeatChoice>(series ? choiceFromSeries(series) : 'weekly');
   const [hasEnd, setHasEnd] = useState(!!series?.endDate);
   const [end, setEnd] = useState(() =>
-    series?.endDate ? toPickerDate(series.endDate, '00:00') : new Date(start.getTime() + 90 * 86_400_000),
+    series?.endDate ? fromKeys(series.endDate, '00:00') : new Date(start.getTime() + 90 * 86_400_000),
   );
-  // Android pickers are dialogs and do date and time separately.
-  const [showStart, setShowStart] = useState<'date' | 'time' | null>(null);
-  const [showEnd, setShowEnd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -105,11 +108,11 @@ function SeriesForm({ series }: { series: EventSeries | null }) {
     if (picked) setChoice(picked as RepeatChoice);
   };
 
+  const endTooEarly = !!rule.endDate && rule.endDate < rule.startDate;
+  const ready = eventReady({ title, address }) && !endTooEarly;
+
   async function save() {
     setErr(null);
-    if (!title.trim() || !address.trim()) return setErr('Title and address are required.');
-    if (rule.endDate && rule.endDate < rule.startDate)
-      return setErr('The end date is before the first date.');
     setBusy(true);
     try {
       let location = series?.location ?? { label: '', address: '', lat: 0, lng: 0 };
@@ -152,7 +155,7 @@ function SeriesForm({ series }: { series: EventSeries | null }) {
       }
       router.back();
     } catch (e: any) {
-      setErr(e?.message ?? 'Could not save.');
+      setErr(errorMessage(e, 'Couldn’t save. Check your internet and try again.'));
     } finally {
       setBusy(false);
     }
@@ -166,102 +169,74 @@ function SeriesForm({ series }: { series: EventSeries | null }) {
       setConfirmDelete(false);
       router.back();
     } catch (e: any) {
-      Alert.alert('Something went wrong', String(e?.message ?? e));
+      Alert.alert('Couldn’t delete', errorMessage(e, 'Check your internet and try again.'));
     } finally {
       setBusy(false);
     }
   }
 
-  const iosInline = Platform.OS === 'ios';
-
   return (
     <>
       <Stack.Screen options={{ title: series ? 'Recurring event' : 'New recurring event' }} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
+      <FormScroll
         contentContainerStyle={[cardStyles.content, { paddingBottom: 40 + insets.bottom }]}
       >
-        <TextInput label="Title" value={title} onChangeText={setTitle} />
-        <TextInput label="Description" value={description} onChangeText={setDescription} multiline />
-        <TextInput label="Location label (e.g. 'The Rec Center')" value={label} onChangeText={setLabel} />
-        <TextInput label="Address" value={address} onChangeText={setAddress} multiline />
+        <Field label="Title" required value={title} onChangeText={setTitle} />
+        <Field label="Description (optional)" value={description} onChangeText={setDescription} multiline />
+        <Field
+          label="Place name (optional)"
+          placeholder="e.g. The Rec Center"
+          value={label}
+          onChangeText={setLabel}
+        />
+        <Field label="Address" required value={address} onChangeText={setAddress} multiline />
 
         <SectionHeader title="When (Toronto time)" />
         <CardBox>
-          <CardRow
+          <DateField
             first
-            title="First one"
-            right={
-              iosInline ? (
-                <DateTimePicker
-                  value={start}
-                  mode="datetime"
-                  minuteInterval={5}
-                  onChange={(_, d) => d && setStart(d)}
-                />
-              ) : (
-                <Text style={cardStyles.muted}>{format(start, 'EEE, MMM d · h:mm a')}</Text>
-              )
-            }
-            onPress={iosInline ? undefined : () => setShowStart('date')}
+            label="First one"
+            value={dateKey(start)}
+            onChange={(d) => setStart((s) => fromKeys(d, timeKey(s)))}
           />
+          <TimeField label="Time" value={timeKey(start)} onChange={(t) => setStart((s) => fromKeys(dateKey(s), t))} />
           <CardRow
             title="Repeats"
             right={<Text style={cardStyles.muted}>{describeRepeat(rule)}</Text>}
             onPress={pickRepeat}
           />
           <CardRow
-            title="Ends"
-            subtitle={hasEnd ? undefined : 'Never'}
+            title="Has an end date"
             right={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                {hasEnd && iosInline ? (
-                  <DateTimePicker value={end} mode="date" onChange={(_, d) => d && setEnd(d)} />
-                ) : null}
-                {hasEnd && !iosInline ? (
-                  <AppButton variant="text" onPress={() => setShowEnd(true)}>
-                    {format(end, 'MMM d, yyyy')}
-                  </AppButton>
-                ) : null}
-                <Switch value={hasEnd} onValueChange={setHasEnd} accessibilityLabel="Has an end date" />
-              </View>
+              <Switch
+                value={hasEnd}
+                onValueChange={setHasEnd}
+                accessibilityLabel="Has an end date"
+                style={{ alignSelf: 'center' }}
+              />
             }
           />
+          {hasEnd ? (
+            <DateField
+              label="Last day"
+              value={dateKey(end)}
+              onChange={(d) => setEnd(fromKeys(d, '00:00'))}
+              min={dateKey(start)}
+            />
+          ) : null}
         </CardBox>
-        {/* Android shows the pickers as dialogs. */}
-        {showStart ? (
-          <DateTimePicker
-            value={start}
-            mode={showStart}
-            minuteInterval={5}
-            onChange={(e, d) => {
-              if (d) setStart(d);
-              setShowStart(e.type === 'set' && showStart === 'date' ? 'time' : null);
-            }}
-          />
-        ) : null}
-        {showEnd ? (
-          <DateTimePicker
-            value={end}
-            mode="date"
-            onChange={(_, d) => {
-              setShowEnd(false);
-              if (d) setEnd(d);
-            }}
-          />
-        ) : null}
-
         <Text style={cardStyles.muted}>
           {preview.length
-            ? `Next: ${preview.map((o) => format(parseISO(o.date), 'MMM d')).join(', ')} at ${formatTimeOfDay(rule.timeOfDay)}`
+            ? `Next: ${preview.map((o) => shortDate(o.date)).join(', ')} at ${formatTimeOfDay(rule.timeOfDay)}`
             : 'No dates left to come with these settings.'}
           {'\n'}
-          Events appear in the Events tab 5 weeks ahead. Everyone is notified once when it’s created, and the
+          Events appear in the Runs tab 5 weeks ahead. Everyone is notified once when it’s created, and the
           evening before each one.
         </Text>
 
+        {endTooEarly ? <HelperText type="error">The last day is before the first one.</HelperText> : null}
         {err ? <HelperText type="error">{err}</HelperText> : null}
-        <AppButton onPress={save} loading={busy} disabled={busy}>
+        <AppButton onPress={save} loading={busy} disabled={busy || !ready}>
           {series ? 'Save changes' : 'Create recurring event'}
         </AppButton>
         {series ? (
@@ -269,7 +244,7 @@ function SeriesForm({ series }: { series: EventSeries | null }) {
             Delete recurring event
           </AppButton>
         ) : null}
-      </ScrollView>
+      </FormScroll>
 
       <Portal>
         <Dialog visible={confirmDelete} onDismiss={() => setConfirmDelete(false)}>

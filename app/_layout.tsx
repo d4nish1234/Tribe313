@@ -1,6 +1,5 @@
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ThemeProvider } from '@react-navigation/native';
 import { PaperProvider } from 'react-native-paper';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -10,8 +9,17 @@ import { AuthProvider } from '@/src/contexts/AuthContext';
 import { lightTheme, navTheme } from '@/src/theme';
 import { GuideHost } from '@/src/guides/GuideHost';
 import { titleWithGuide } from '@/src/guides/HeaderTitleInfo';
+import { HeaderClose } from '@/src/components/HeaderClose';
 
 const queryClient = new QueryClient();
+
+/** A screen that opens as a sheet: an X at the top right, and no back arrow next to it on Android. */
+const sheetOptions = {
+  headerShown: true,
+  presentation: 'modal',
+  headerBackVisible: false,
+  headerRight: () => <HeaderClose />,
+} as const;
 
 export default function RootLayout() {
   // Screens don't set explicit backgrounds yet, so they assume a light surface.
@@ -51,8 +59,8 @@ export default function RootLayout() {
                   dangerouslySingular
                   options={{ headerShown: true, title: 'Event', headerTitle: titleWithGuide('carpool') }}
                 />
-                <Stack.Screen name="event/new" dangerouslySingular options={{ headerShown: true, title: 'New event', presentation: 'modal' }} />
-                <Stack.Screen name="event/edit/[id]" dangerouslySingular options={{ headerShown: true, title: 'Edit event', presentation: 'modal' }} />
+                <Stack.Screen name="event/new" dangerouslySingular options={{ ...sheetOptions, title: 'New event' }} />
+                <Stack.Screen name="event/edit/[id]" dangerouslySingular options={{ ...sheetOptions, title: 'Edit event' }} />
                 <Stack.Screen name="event/workout/add" dangerouslySingular options={{ headerShown: true, title: 'Add workout', headerBackTitle: 'Back' }} />
                 <Stack.Screen name="event/workout/[id]" dangerouslySingular options={{ headerShown: true, title: 'Check the workout', headerBackTitle: 'Back' }} />
                 <Stack.Screen name="event/workout/item" options={{ headerShown: true, title: 'Exercise', headerBackTitle: 'Back' }} />

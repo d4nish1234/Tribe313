@@ -7,6 +7,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { authErrorMessage } from '@/src/lib/authErrors';
+import { Field } from '@/src/components/Field';
 import { AppButton } from '@/src/components/AppButton';
 import { TermsChecks } from '@/src/components/TermsChecks';
 import { termsAcceptance } from '@/src/lib/terms';
@@ -22,16 +23,10 @@ export default function Signup() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const ready = !!firstName.trim() && !!lastName.trim() && !!email.trim() && password.length >= 6 && adult && agreed;
+
   async function submit() {
     setErr(null);
-    if (!firstName.trim() || !lastName.trim()) {
-      setErr('First and last name are required.');
-      return;
-    }
-    if (!adult || !agreed) {
-      setErr('Please confirm you’re 18 or older and agree to the Waiver and Terms.');
-      return;
-    }
     setBusy(true);
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
@@ -78,18 +73,18 @@ export default function Signup() {
       }
     >
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <TextInput
-          mode="outlined"
+        <Field
           label="First name"
+          required
           value={firstName}
           onChangeText={setFirst}
           autoComplete="given-name"
           textContentType="givenName"
           style={{ flex: 1 }}
         />
-        <TextInput
-          mode="outlined"
+        <Field
           label="Last name"
+          required
           value={lastName}
           onChangeText={setLast}
           autoComplete="family-name"
@@ -97,9 +92,9 @@ export default function Signup() {
           style={{ flex: 1 }}
         />
       </View>
-      <TextInput
-        mode="outlined"
+      <Field
         label="Email"
+        required
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -108,9 +103,9 @@ export default function Signup() {
         keyboardType="email-address"
       />
       <View>
-        <TextInput
-          mode="outlined"
+        <Field
           label="Password"
+          required
           value={password}
           onChangeText={setPassword}
           secureTextEntry={!showPassword}
@@ -128,7 +123,7 @@ export default function Signup() {
       </View>
       <TermsChecks adult={adult} agreed={agreed} onAdult={setAdult} onAgreed={setAgreed} />
       {err ? <HelperText type="error">{err}</HelperText> : null}
-      <AppButton onPress={submit} loading={busy} disabled={busy || !adult || !agreed}>
+      <AppButton onPress={submit} loading={busy} disabled={busy || !ready}>
         Sign up
       </AppButton>
     </AuthScreen>
