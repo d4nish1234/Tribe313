@@ -6,7 +6,7 @@ const admin_1 = require("../lib/admin");
 const activity_1 = require("../shared/activity");
 /**
  * Removes everything a member left in Firestore outside their `users/{uid}`
- * doc, so deleting an account deletes its data (App Store 5.1.1(v), Play's
+ * and `userPrivate/{uid}` docs, so deleting an account deletes its data (App Store 5.1.1(v), Play's
  * account deletion policy, and our privacy policy).
  *
  * Kept on purpose: events the user created as an admin (they belong to the
@@ -23,6 +23,8 @@ async function purgeUserData(uid) {
     await admin_1.db.recursiveDelete(admin_1.db.doc(`benchmarkProfiles/${uid}`));
     // Their row on the leaderboard.
     await admin_1.db.doc(`leaderboard/${uid}`).delete();
+    // Their count of map lookups (maps/guard.ts).
+    await admin_1.db.doc(`mapsUse/${uid}`).delete();
     // Their reps in every challenge (about one a month, so a short loop).
     const challenges = await admin_1.db.collection('challenges').select().get();
     await Promise.all(challenges.docs.map((c) => c.ref.collection('entries').doc(uid).delete()));
@@ -33,19 +35,20 @@ async function purgeUserData(uid) {
     }
     // Per-event queries rather than collection-group ones: those need a
     // collection-group index on requesterUid/driverUid, which we don't have.
-    const events = await admin_1.db.collection('events').select().get();
+    // listDocuments, not a query: it also finds rides left under a deleted event.
+    const events = await admin_1.db.collection('events').listDocuments();
     let rsvps = 0;
     let ridesDeleted = 0;
     let ridesReopened = 0;
-    for (const ev of events.docs) {
-        const rsvpRef = ev.ref.collection('rsvps').doc(uid);
+    for (const ev of events) {
+        const rsvpRef = ev.collection('rsvps').doc(uid);
         if ((await rsvpRef.get()).exists) {
             // onRsvpWrite returns early when the RSVP is deleted, so this can't
             // recreate the user doc or award badges.
             await rsvpRef.delete();
             rsvps += 1;
         }
-        const rides = ev.ref.collection('rides');
+        const rides = ev.collection('rides');
         const requested = await rides.where('requesterUid', '==', uid).get();
         for (const ride of requested.docs) {
             if (ride.get('status') === 'matched') {

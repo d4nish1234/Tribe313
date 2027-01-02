@@ -3,9 +3,8 @@ import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { doc, updateDoc } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
-import { db } from '../firebase/config';
+import { savePrivate } from '../firebase/privateProfile';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -16,12 +15,15 @@ Notifications.setNotificationHandler({
   }),
 });
 
+/** This phone's push token, once it's been looked up in this run of the app. */
+let phoneToken: string | null = null;
+
 /**
  * Saves this phone's push token on the account, if the phone allows
  * notifications. `ask` shows the phone's permission prompt first when it still
  * can. Returns whether notifications are allowed. Never throws.
  */
-export async function savePushToken(uid: string, stored: string | undefined, ask: boolean): Promise<boolean> {
+export async function savePushToken(uid: string, stored: string | null | undefined, ask: boolean): Promise<boolean> {
   if (!Device.isDevice) return false;
   try {
     let { status } = await Notifications.getPermissionsAsync();
@@ -40,12 +42,26 @@ export async function savePushToken(uid: string, stored: string | undefined, ask
 
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? (Constants.easConfig as any)?.projectId;
     const token = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
-    if (token && token !== stored) await updateDoc(doc(db, 'users', uid), { expoPushToken: token });
+    if (token) phoneToken = token;
+    if (token && token !== stored) await savePrivate(uid, { expoPushToken: token });
     return true;
   } catch {
     /* non-fatal */
     return false;
   }
+}
+
+/**
+ * Before signing out: takes this phone's token off the account, so its pushes
+ * stop coming here. Leaves another phone's token alone. Never throws, and
+ * gives up after 3 seconds so being offline can't block signing out.
+ */
+export async function forgetPushToken(uid: string, stored: string | null | undefined): Promise<void> {
+  if (!stored || (phoneToken && stored !== phoneToken)) return;
+  await Promise.race([
+    savePrivate(uid, { expoPushToken: null }).catch(() => {}),
+    new Promise<void>((done) => setTimeout(done, 3000)),
+  ]);
 }
 
 /**

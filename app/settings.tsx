@@ -10,6 +10,8 @@ import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { useAuth } from '@/src/contexts/AuthContext';
 import { auth, db } from '@/src/firebase/config';
 import { geocodeAddress, selfDeleteAccount } from '@/src/firebase/fn';
+import { savePrivate } from '@/src/firebase/privateProfile';
+import { useSignOut } from '@/src/hooks/useSignOut';
 import { AppVersion } from '@/src/components/AppVersion';
 import { DangerZone } from '@/src/components/DangerZone';
 import { Field } from '@/src/components/Field';
@@ -28,6 +30,7 @@ import { palette } from '@/src/theme';
 export default function Settings() {
   const { appUser, firebaseUser } = useAuth();
   const insets = useSafeAreaInsets();
+  const leave = useSignOut();
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [phone, setPhone] = useState('');
@@ -44,9 +47,10 @@ export default function Settings() {
     if (!appUser) return;
     setFirst(appUser.firstName ?? '');
     setLast(appUser.lastName ?? '');
-    setPhone(appUser.phone ?? '');
-    setAddress(appUser.address ?? '');
   }, [appUser?.uid]);
+  // On their own: private details load separately, and can arrive after the rest.
+  useEffect(() => setPhone(appUser?.phone ?? ''), [appUser?.phone]);
+  useEffect(() => setAddress(appUser?.address ?? ''), [appUser?.address]);
 
   if (!appUser || !firebaseUser) {
     return (
@@ -65,37 +69,35 @@ export default function Settings() {
 
   /** The switches save straight away; the live profile moves them, and moves them back if it's refused. */
   function flip(field: 'notificationsEnabled' | 'shareLocation', on: boolean) {
-    updateDoc(doc(db, 'users', firebaseUser!.uid), { [field]: on, updatedAt: serverTimestamp() }).catch((e) =>
-      setSnack(errorMessage(e, 'Couldn’t save that. Check your internet and try again.')),
-    );
+    const uid = firebaseUser!.uid;
+    const home = appUser?.addressGeo ?? null;
+    // Sharing puts your pin on the profile members can read; turning it off takes it away again.
+    const saved =
+      field === 'shareLocation'
+        ? savePrivate(uid, { addressGeo: home }, { shareLocation: on, addressGeo: on ? home : null })
+        : updateDoc(doc(db, 'users', uid), { [field]: on, updatedAt: serverTimestamp() });
+    saved.catch((e) => setSnack(errorMessage(e, 'Couldn’t save that. Check your internet and try again.')));
   }
 
   async function save() {
     Keyboard.dismiss(); // or it would cover the “Saved” note
     setSaving(true);
     try {
-      const ref = doc(db, 'users', firebaseUser!.uid);
-      const patch: Record<string, unknown> = {
-        firstName: first.trim(),
-        lastName: last.trim(),
-        phone: phone.trim() || null,
-        address: address.trim() || null,
-        updatedAt: serverTimestamp(),
-      };
-
-      if (address.trim() && address.trim() !== appUser?.address) {
-        try {
-          const res = await geocodeAddress({ address: address.trim() });
-          patch.addressGeo = { lat: res.data.lat, lng: res.data.lng };
-        } catch {
-          // ignore geocoding failures — address still saved as string
-        }
-      } else if (!address.trim()) {
-        patch.addressGeo = null;
+      const home = address.trim();
+      let geo = appUser?.addressGeo ?? null;
+      // A new address never keeps the old one's pin, even if the lookup fails.
+      if (!home || home !== appUser?.address) geo = null;
+      if (home && !geo) {
+        geo = await geocodeAddress({ address: home })
+          .then((r) => ({ lat: r.data.lat, lng: r.data.lng }))
+          .catch(() => null);
       }
-
-      await updateDoc(ref, patch as any);
-      setSnack('Saved');
+      await savePrivate(
+        firebaseUser!.uid,
+        { phone: phone.trim() || null, address: home || null, addressGeo: geo },
+        { firstName: first.trim(), lastName: last.trim(), addressGeo: appUser?.shareLocation ? geo : null },
+      );
+      setSnack(home && !geo ? 'Saved, but we couldn’t find that address on the map.' : 'Saved');
     } catch (e) {
       setSnack(errorMessage(e, 'Couldn’t save. Check your internet and try again.'));
     } finally {
@@ -123,10 +125,10 @@ export default function Settings() {
     <FormScroll contentContainerStyle={[cardStyles.content, { paddingBottom: 24 + insets.bottom }]}>
       <SectionHeader title="Profile" />
       <Field label="Email" value={firebaseUser.email ?? ''} disabled />
-      <Field label="First name" required value={first} onChangeText={setFirst} />
-      <Field label="Last name" required value={last} onChangeText={setLast} />
-      <Field label="Phone (optional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-      <Field label="Home address (optional)" value={address} onChangeText={setAddress} multiline />
+      <Field label="First name" required value={first} onChangeText={setFirst} maxLength={100} />
+      <Field label="Last name" required value={last} onChangeText={setLast} maxLength={100} />
+      <Field label="Phone (optional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={40} />
+      <Field label="Home address (optional)" value={address} onChangeText={setAddress} multiline maxLength={500} />
       <AppButton onPress={save} loading={saving} disabled={saving || !changed || !ready}>
         {changed ? 'Save changes' : 'No changes'}
       </AppButton>
@@ -186,7 +188,7 @@ export default function Settings() {
         />
       </CardBox>
 
-      <AppButton variant="text" onPress={() => signOut(auth)}>
+      <AppButton variant="text" onPress={leave}>
         Sign out
       </AppButton>
 

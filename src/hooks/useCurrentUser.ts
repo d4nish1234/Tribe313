@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, reload, type User } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { listenDoc } from '../lib/live';
@@ -16,7 +16,9 @@ type State = {
 
 export function useCurrentUser(): State {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(auth.currentUser);
-  const [appUser, setAppUser] = useState<AppUser | null>(null);
+  const [profile, setProfile] = useState<AppUser | null>(null);
+  // Your own private details (email, phone, address, push token); null until known.
+  const [details, setDetails] = useState<Partial<AppUser> | null>(null);
   const [loading, setLoading] = useState(true);
   // reload() mutates the same User object in place, so a change to
   // emailVerified is invisible to React: the React Compiler memoizes on the
@@ -34,7 +36,8 @@ export function useCurrentUser(): State {
       setFirebaseUser(u);
       setEmailVerified(!!u?.emailVerified);
       if (!u) {
-        setAppUser(null);
+        setProfile(null);
+        setDetails(null);
         setLoading(false);
       }
     });
@@ -51,13 +54,24 @@ export function useCurrentUser(): State {
         if (data && firebaseUser.emailVerified && !data.emailVerified) {
           updateDoc(ref, { emailVerified: true });
         }
-        setAppUser(data ? ({ uid: snap.id, ...data } as AppUser) : null);
+        setProfile(data ? ({ uid: snap.id, ...data } as AppUser) : null);
         setLoading(false);
       },
       () => setLoading(false),
     );
-    return unsub;
+    setDetails(null);
+    const unsubDetails = listenDoc(
+      doc(db, 'userPrivate', firebaseUser.uid),
+      (snap) => setDetails(snap.data() ?? {}),
+      () => setDetails((d) => d ?? {}), // don't hold the app up for it
+    );
+    return () => {
+      unsub();
+      unsubDetails();
+    };
   }, [firebaseUser?.uid]);
 
-  return { loading, firebaseUser, appUser, emailVerified, reloadUser };
+  const appUser = useMemo(() => (profile && details ? { ...profile, ...details } : null), [profile, details]);
+
+  return { loading: loading || (!!profile && !details), firebaseUser, appUser, emailVerified, reloadUser };
 }

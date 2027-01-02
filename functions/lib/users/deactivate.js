@@ -13,9 +13,9 @@ exports.deactivateUser = (0, https_1.onCall)(async (req) => {
         throw new https_1.HttpsError('invalid-argument', 'uid required');
     await admin_1.db.doc(`users/${targetUid}`).update({
         status: 'evicted',
-        expoPushToken: null,
         updatedAt: firestore_1.FieldValue.serverTimestamp(),
     });
+    await admin_1.db.doc(`userPrivate/${targetUid}`).set({ expoPushToken: null }, { merge: true });
     // Off the leaderboard; their app puts them back if they're reinstated.
     await admin_1.db.doc(`leaderboard/${targetUid}`).delete();
     return { ok: true };

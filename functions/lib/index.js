@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.onChallengeDelete = exports.challengeNudge = exports.challengeReminder = exports.challengeStart = exports.readWorkout = exports.getDirections = exports.geocodeAddress = exports.onRsvpWrite = exports.onRideAccept = exports.onRideRequest = exports.remindTomorrow = exports.extendSeries = exports.onSeriesWrite = exports.onEventCreate = exports.onPushTokenChange = exports.selfDeleteAccount = exports.reinstateUser = exports.deactivateUser = exports.onUserStatusChange = exports.onUserPending = exports.approveUser = exports.demoteAdmin = exports.promoteAdmin = exports.onUserCreate = void 0;
+exports.onChallengeDelete = exports.challengeNudge = exports.challengeReminder = exports.challengeStart = exports.readWorkout = exports.getDirections = exports.geocodeAddress = exports.onRsvpWrite = exports.onRideAccept = exports.onRideRequest = exports.remindTomorrow = exports.extendSeries = exports.onSeriesWrite = exports.onEventDelete = exports.onEventCreate = exports.tidyPrivateData = exports.onUserWrite = exports.claimPushToken = exports.selfDeleteAccount = exports.reinstateUser = exports.deactivateUser = exports.onUserStatusChange = exports.onUserPending = exports.approveUser = exports.demoteAdmin = exports.promoteAdmin = exports.onUserCreate = void 0;
 const v2_1 = require("firebase-functions/v2");
 (0, v2_1.setGlobalOptions)({ region: 'us-central1', maxInstances: 10 });
 var onUserCreate_1 = require("./auth/onUserCreate");
@@ -21,9 +21,14 @@ Object.defineProperty(exports, "reinstateUser", { enumerable: true, get: functio
 var selfDelete_1 = require("./users/selfDelete");
 Object.defineProperty(exports, "selfDeleteAccount", { enumerable: true, get: function () { return selfDelete_1.selfDeleteAccount; } });
 var onTokenChange_1 = require("./users/onTokenChange");
-Object.defineProperty(exports, "onPushTokenChange", { enumerable: true, get: function () { return onTokenChange_1.onPushTokenChange; } });
+Object.defineProperty(exports, "claimPushToken", { enumerable: true, get: function () { return onTokenChange_1.claimPushToken; } });
+var privateData_1 = require("./users/privateData");
+Object.defineProperty(exports, "onUserWrite", { enumerable: true, get: function () { return privateData_1.onUserWrite; } });
+Object.defineProperty(exports, "tidyPrivateData", { enumerable: true, get: function () { return privateData_1.tidyPrivateData; } });
 var onEventCreate_1 = require("./events/onEventCreate");
 Object.defineProperty(exports, "onEventCreate", { enumerable: true, get: function () { return onEventCreate_1.onEventCreate; } });
+var onEventDelete_1 = require("./events/onEventDelete");
+Object.defineProperty(exports, "onEventDelete", { enumerable: true, get: function () { return onEventDelete_1.onEventDelete; } });
 var series_1 = require("./events/series");
 Object.defineProperty(exports, "onSeriesWrite", { enumerable: true, get: function () { return series_1.onSeriesWrite; } });
 Object.defineProperty(exports, "extendSeries", { enumerable: true, get: function () { return series_1.extendSeries; } });

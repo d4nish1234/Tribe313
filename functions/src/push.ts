@@ -1,4 +1,5 @@
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from 'expo-server-sdk';
+import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import { db } from './lib/admin';
 
 const expo = new Expo();
@@ -42,26 +43,33 @@ export async function sendPushes(
       if (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered') {
         const uid = targets[i]?.uid;
         if (uid) {
-          await db.doc(`users/${uid}`).update({ expoPushToken: null }).catch(() => undefined);
+          await db.doc(`userPrivate/${uid}`).update({ expoPushToken: null }).catch(() => undefined);
         }
       }
     }),
   );
 }
 
+/**
+ * The phones of these people (`users` docs), from their private docs. Someone
+ * whose details haven't been moved yet (users/privateData.ts) still has the
+ * token on the `users` doc.
+ */
+async function phonesOf(users: DocumentSnapshot[]): Promise<PushTarget[]> {
+  if (!users.length) return [];
+  const priv = await db.getAll(...users.map((d) => db.doc(`userPrivate/${d.id}`)), { fieldMask: ['expoPushToken'] });
+  return users.flatMap((d, i) => {
+    const token = priv[i].get('expoPushToken') ?? d.get('expoPushToken');
+    return token ? [{ token, uid: d.id }] : [];
+  });
+}
+
+const approvedWithPushes = () =>
+  db.collection('users').where('status', '==', 'approved').where('notificationsEnabled', '==', true).get();
+
 export async function targetsForAllApproved(excludeUid?: string): Promise<PushTarget[]> {
-  const snap = await db
-    .collection('users')
-    .where('status', '==', 'approved')
-    .where('notificationsEnabled', '==', true)
-    .get();
-  const out: PushTarget[] = [];
-  for (const d of snap.docs) {
-    const data = d.data() as { expoPushToken?: string };
-    if (d.id === excludeUid) continue;
-    if (data.expoPushToken) out.push({ token: data.expoPushToken, uid: d.id });
-  }
-  return out;
+  const snap = await approvedWithPushes();
+  return phonesOf(snap.docs.filter((d) => d.id !== excludeUid));
 }
 
 /** Approved members with notifications on and the Challenge switch on (coaches always). */
@@ -70,36 +78,18 @@ export async function targetsForChallenge(): Promise<PushTarget[]> {
   // challenges are coaches-only, so only coaches get the push.
   const config = await db.doc('config/app').get();
   const released = config.get('CHALLENGES') === 'everyone';
-  const snap = await db
-    .collection('users')
-    .where('status', '==', 'approved')
-    .where('notificationsEnabled', '==', true)
-    .get();
-  const out: PushTarget[] = [];
-  for (const d of snap.docs) {
-    const data = d.data() as { expoPushToken?: string; isAdmin?: boolean; access?: { challenge?: boolean } };
-    if (!data.isAdmin && (!released || data.access?.challenge === false)) continue;
-    if (data.expoPushToken) out.push({ token: data.expoPushToken, uid: d.id });
-  }
-  return out;
+  const snap = await approvedWithPushes();
+  return phonesOf(
+    snap.docs.filter((d) => d.get('isAdmin') || (released && d.get('access')?.challenge !== false)),
+  );
 }
 
 export async function targetsForAdmins(excludeUid?: string): Promise<PushTarget[]> {
   const snap = await db.collection('users').where('isAdmin', '==', true).get();
-  const out: PushTarget[] = [];
-  for (const d of snap.docs) {
-    if (d.id === excludeUid) continue;
-    const data = d.data() as { expoPushToken?: string; notificationsEnabled?: boolean };
-    if (data.notificationsEnabled === false) continue;
-    if (data.expoPushToken) out.push({ token: data.expoPushToken, uid: d.id });
-  }
-  return out;
+  return phonesOf(snap.docs.filter((d) => d.id !== excludeUid && d.get('notificationsEnabled') !== false));
 }
 
 export async function targetForUser(uid: string): Promise<PushTarget[]> {
   const d = await db.doc(`users/${uid}`).get();
-  const data = d.data() as { expoPushToken?: string; notificationsEnabled?: boolean } | undefined;
-  if (!data?.expoPushToken) return [];
-  if (data.notificationsEnabled === false) return [];
-  return [{ token: data.expoPushToken, uid }];
+  return d.exists && d.get('notificationsEnabled') !== false ? phonesOf([d]) : [];
 }

@@ -7,10 +7,16 @@ export type AppUser = {
   uid: string;
   firstName: string;
   lastName: string;
-  email: string;
-  phone?: string;
-  address?: string;
-  addressGeo?: { lat: number; lng: number };
+  /**
+   * Private: kept in `userPrivate/{uid}`, so these are only filled in for
+   * yourself (useCurrentUser), plus the email for coaches (useMembers(true)).
+   */
+  email?: string;
+  phone?: string | null;
+  address?: string | null;
+  expoPushToken?: string | null;
+  /** Your own home. On anyone else, only there while they share it. */
+  addressGeo?: { lat: number; lng: number } | null;
   carpoolAddress?: string;
   carpoolAddressGeo?: { lat: number; lng: number };
   shareLocation: boolean;
@@ -18,9 +24,10 @@ export type AppUser = {
   status: UserStatus;
   isAdmin: boolean;
   isSeedAdmin?: boolean;
+  /** A test account, set on the server from its email (functions/src/shared/privacy.ts). */
+  isDemo?: boolean;
   /** What a coach has turned on for this member (src/lib/access.ts); a missing switch counts as on. */
   access?: { benchmark?: boolean; challenge?: boolean };
-  expoPushToken?: string;
   notificationsEnabled: boolean;
   badges: string[];
   attendedEventIds: string[];

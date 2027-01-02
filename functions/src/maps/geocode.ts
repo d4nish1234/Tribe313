@@ -1,12 +1,13 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { GOOGLE_MAPS_KEY } from '../lib/config';
+import { checkMapsUse } from './guard';
 
 export const geocodeAddress = onCall<{ address: string }>(
   { secrets: [GOOGLE_MAPS_KEY] },
   async (req) => {
-    if (!req.auth?.uid) throw new HttpsError('unauthenticated', 'Login required');
-    const address = (req.data?.address ?? '').trim();
-    if (!address) throw new HttpsError('invalid-argument', 'address required');
+    const address = String(req.data?.address ?? '').trim();
+    if (!address || address.length > 500) throw new HttpsError('invalid-argument', 'address required');
+    await checkMapsUse(req.auth?.uid);
 
     const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
     url.searchParams.set('address', address);

@@ -1,0 +1,1 @@
+{"version":3,"file":"onEventDelete.js","sourceRoot":"","sources":["../../src/events/onEventDelete.ts"],"names":[],"mappings":";;;AAAA,+DAAoE;AACpE,wCAAkC;AAElC;;;;GAIG;AACU,QAAA,aAAa,GAAG,IAAA,6BAAiB,EAAC,kBAAkB,EAAE,KAAK,EAAE,KAAK,EAAE,EAAE;IACjF,MAAM,UAAE,CAAC,eAAe,CAAC,UAAE,CAAC,GAAG,CAAC,UAAU,KAAK,CAAC,MAAM,CAAC,OAAO,EAAE,CAAC,CAAC,CAAC;AACrE,CAAC,CAAC,CAAC"}

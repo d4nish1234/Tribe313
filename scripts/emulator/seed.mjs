@@ -98,12 +98,12 @@ async function put(path, data) {
 
 // `agreed`: has accepted the waiver (src/lib/terms.ts). Accounts without it
 // see the one-time "Before you continue" screen first.
-function user(uid, email, firstName, lastName, { status, isAdmin, agreed = false }) {
-  return put(`users/${uid}`, {
+async function user(uid, email, firstName, lastName, { status, isAdmin, agreed = false }) {
+  await put(`userPrivate/${uid}`, { email });
+  await put(`users/${uid}`, {
     uid,
     firstName,
     lastName,
-    email,
     shareLocation: false,
     emailVerified: true,
     status,

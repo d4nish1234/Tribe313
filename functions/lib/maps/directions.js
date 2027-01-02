@@ -3,13 +3,20 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getDirections = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const config_1 = require("../lib/config");
+const guard_1 = require("./guard");
+/** Google's own limit for one route. */
+const MAX_WAYPOINTS = 25;
 const encode = (p) => `${p.lat},${p.lng}`;
+const isPlace = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng);
 exports.getDirections = (0, https_1.onCall)({ secrets: [config_1.GOOGLE_MAPS_KEY] }, async (req) => {
-    if (!req.auth?.uid)
-        throw new https_1.HttpsError('unauthenticated', 'Login required');
     const { origin, destination, waypoints, optimize } = req.data ?? {};
-    if (!origin || !destination)
+    if (!isPlace(origin) || !isPlace(destination)) {
         throw new https_1.HttpsError('invalid-argument', 'origin & destination required');
+    }
+    if (waypoints && !(Array.isArray(waypoints) && waypoints.length <= MAX_WAYPOINTS && waypoints.every(isPlace))) {
+        throw new https_1.HttpsError('invalid-argument', 'bad waypoints');
+    }
+    await (0, guard_1.checkMapsUse)(req.auth?.uid);
     const url = new URL('https://maps.googleapis.com/maps/api/directions/json');
     url.searchParams.set('origin', encode(origin));
     url.searchParams.set('destination', encode(destination));

@@ -1,5 +1,6 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { GOOGLE_MAPS_KEY } from '../lib/config';
+import { checkMapsUse } from './guard';
 
 type LatLng = { lat: number; lng: number };
 
@@ -10,14 +11,24 @@ type Req = {
   optimize?: boolean;
 };
 
+/** Google's own limit for one route. */
+const MAX_WAYPOINTS = 25;
+
 const encode = (p: LatLng) => `${p.lat},${p.lng}`;
+const isPlace = (p: unknown) =>
+  Number.isFinite((p as LatLng | null)?.lat) && Number.isFinite((p as LatLng | null)?.lng);
 
 export const getDirections = onCall<Req>(
   { secrets: [GOOGLE_MAPS_KEY] },
   async (req) => {
-    if (!req.auth?.uid) throw new HttpsError('unauthenticated', 'Login required');
     const { origin, destination, waypoints, optimize } = req.data ?? ({} as Req);
-    if (!origin || !destination) throw new HttpsError('invalid-argument', 'origin & destination required');
+    if (!isPlace(origin) || !isPlace(destination)) {
+      throw new HttpsError('invalid-argument', 'origin & destination required');
+    }
+    if (waypoints && !(Array.isArray(waypoints) && waypoints.length <= MAX_WAYPOINTS && waypoints.every(isPlace))) {
+      throw new HttpsError('invalid-argument', 'bad waypoints');
+    }
+    await checkMapsUse(req.auth?.uid);
 
     const url = new URL('https://maps.googleapis.com/maps/api/directions/json');
     url.searchParams.set('origin', encode(origin));

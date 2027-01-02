@@ -18,8 +18,15 @@ service cloud.firestore {
       return isSignedIn() && myUserDoc().status == 'approved';
     }
 
-    function sharesLocation(uid) {
-      return get(/databases/$(database)/documents/users/$(uid)).data.shareLocation == true;
+    // The fields this write changes.
+    function changed() {
+      return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys();
+    }
+
+    // A text field that's left alone, cleared, or no longer than `max`.
+    function textOk(field, max) {
+      let v = request.resource.data.get(field, null);
+      return !(field in changed()) || v == null || (v is string && v.size() <= max);
     }
 
     // -------- USERS --------
@@ -34,13 +41,9 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      // Read: self always; admins always; approved members can read public fields
-      // of other approved members. We can't easily field-filter in rules, so we
-      // allow the read but keep `address` as a private string (client redacts
-      // in UI when `shareLocation` is false). The redaction invariant is:
-      // - `address`: self + admin only (enforced in client code; if stricter
-      //   enforcement is needed, move `address` to a private subcollection).
-      // - `addressGeo`: others can read only if target.shareLocation == true.
+      // Approved members read each other's whole doc (rules can't hide single
+      // fields), so nothing private stays on it: see USER PRIVATE below.
+      // `addressGeo` is here only while the member shares their location.
       allow read: if isSignedIn() && (
         request.auth.uid == uid
         || isAdmin()
@@ -56,6 +59,9 @@ service cloud.firestore {
       // Self-update limited to profile + notification/share toggles.
       // `emailVerified` is self-settable but only from false -> true (client
       // syncs it from Firebase Auth after the user verifies their email).
+      // `phone`, `address` and `expoPushToken` are for app versions from before
+      // userPrivate: the onUserWrite function moves them there straight away.
+      // (The app itself only ever deletes them here.)
       allow update: if isSignedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['firstName', 'lastName', 'phone', 'address', 'addressGeo',
@@ -63,12 +69,8 @@ service cloud.firestore {
                        'notificationsEnabled', 'shareLocation', 'updatedAt',
                        'emailVerified', 'termsVersion', 'termsAcceptedAt', 'adultConfirmed',
                        'expoPushToken'])
-        // The phone's push token (usePushRegistration): a short string, or
-        // null. Without it members' tokens were refused and they got no pushes.
-        && (!('expoPushToken' in request.resource.data.diff(resource.data).affectedKeys())
-            || request.resource.data.expoPushToken == null
-            || (request.resource.data.expoPushToken is string
-                && request.resource.data.expoPushToken.size() <= 200))
+        && textOk('firstName', 100) && textOk('lastName', 100)
+        && textOk('phone', 40) && textOk('address', 500) && textOk('expoPushToken', 200)
         && (!('emailVerified' in request.resource.data.diff(resource.data).affectedKeys())
             || request.resource.data.emailVerified == true)
         // Agreeing to the waiver (src/lib/terms.ts): all three fields together,
@@ -83,6 +85,24 @@ service cloud.firestore {
 
       // Deletes happen via `selfDeleteAccount` callable (admin SDK).
       allow delete: if false;
+    }
+
+    // -------- USER PRIVATE --------
+    // A member's email, phone, home address and its pin, and push token: theirs
+    // and coaches' only. The email is written on the server, from the sign-in
+    // account (functions/src/auth/onUserCreate.ts). `mapsUse` has no rule, so
+    // only the server can touch it.
+    match /userPrivate/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isSignedIn() && request.auth.uid == uid
+        && changed().hasOnly(['phone', 'address', 'addressGeo', 'expoPushToken', 'updatedAt'])
+        && textOk('phone', 40) && textOk('address', 500) && textOk('expoPushToken', 200)
+        && placeOk(request.resource.data.get('addressGeo', null));
+      // On the server, with the account (selfDeleteAccount).
+      allow delete: if false;
+    }
+    function placeOk(g) {
+      return g == null || (g is map && g.keys().hasOnly(['lat', 'lng']) && g.lat is number && g.lng is number);
     }
 
     // -------- APP CONFIG --------
@@ -111,45 +131,71 @@ service cloud.firestore {
       allow read: if isApproved();
       allow create, update, delete: if isAdmin();
 
+      // Once a run has started, members can't change RSVPs or rides (the app
+      // closes them too); admins still mark attendance.
+      function upcoming() {
+        return get(/databases/$(database)/documents/events/$(eventId)).data.startsAt > request.time;
+      }
+
       match /rsvps/{uid} {
         allow read: if isApproved();
         // A member RSVPs for themselves; the `attended` flag may only be set
         // by admins. For non-admin writes, attended must be absent or false
         // on create, and unchanged on update.
-        allow create: if isApproved() && request.auth.uid == uid
-          && request.resource.data.get('attended', false) == false;
-        allow update: if isApproved() && request.auth.uid == uid
-          && request.resource.data.get('attended', false) == resource.data.get('attended', false);
+        function validRsvp() {
+          return changed().hasOnly(['status', 'attended', 'updatedAt'])
+            && request.resource.data.status in ['yes', 'no', 'maybe'];
+        }
+        allow create: if isApproved() && request.auth.uid == uid && validRsvp()
+          && request.resource.data.get('attended', false) == false
+          && upcoming();
+        allow update: if isApproved() && request.auth.uid == uid && validRsvp()
+          && request.resource.data.get('attended', false) == resource.data.get('attended', false)
+          && upcoming();
         allow update, delete: if isAdmin();
       }
 
       match /rides/{rideId} {
         allow read: if isApproved();
 
+        function validPickup() {
+          let p = request.resource.data.pickup;
+          return p is map && p.keys().hasOnly(['label', 'address', 'lat', 'lng'])
+            && p.label is string && p.label.size() <= 500
+            && p.address is string && p.address.size() <= 500
+            && p.lat is number && p.lng is number;
+        }
+
         // Requester creates their own ride request.
         allow create: if isApproved()
+          && request.resource.data.keys().hasOnly(['requesterUid', 'pickup', 'status', 'createdAt'])
           && request.resource.data.requesterUid == request.auth.uid
-          && request.resource.data.status == 'open';
+          && request.resource.data.status == 'open'
+          && validPickup()
+          && upcoming();
 
-        // Update: driver claims the ride (open -> matched with their uid),
-        // requester/admin cancels, or requester edits their pickup address.
-        allow update: if isApproved() && (
-          (resource.data.status == 'open'
-            && request.resource.data.status == 'matched'
+        // Each kind of change touches only its own fields, so a driver can't
+        // rewrite the pickup while claiming a ride.
+        function claims() {
+          return resource.data.status == 'open' && request.resource.data.status == 'matched'
             && request.resource.data.driverUid == request.auth.uid
-            && request.resource.data.requesterUid == resource.data.requesterUid)
-          || (resource.data.status == 'matched'
+            && changed().hasOnly(['status', 'driverUid', 'matchedAt']);
+        }
+        function givesBack() {
+          return resource.data.status == 'matched' && request.resource.data.status == 'open'
             && resource.data.driverUid == request.auth.uid
-            && request.resource.data.status == 'open'
-            && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['status', 'driverUid', 'matchedAt']))
-          || (request.resource.data.status == 'cancelled'
-            && (request.auth.uid == resource.data.requesterUid || isAdmin()))
-          || (request.auth.uid == resource.data.requesterUid
-            && resource.data.status != 'cancelled'
-            && request.resource.data.status == resource.data.status
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pickup']))
-        );
+            && changed().hasOnly(['status', 'driverUid', 'matchedAt']);
+        }
+        function cancels() {
+          return request.resource.data.status == 'cancelled' && changed().hasOnly(['status'])
+            && request.auth.uid == resource.data.requesterUid;
+        }
+        function movesPickup() {
+          return request.auth.uid == resource.data.requesterUid && resource.data.status != 'cancelled'
+            && changed().hasOnly(['pickup']) && validPickup();
+        }
+        allow update: if isApproved() && (claims() || givesBack() || cancels() || movesPickup()) && upcoming();
+        allow update: if isAdmin() && request.resource.data.status == 'cancelled' && changed().hasOnly(['status']);
 
         allow delete: if isAdmin();
       }

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Text } from 'react-native-paper';
-import { signOut } from 'firebase/auth';
 import { auth } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { AppButton } from '@/src/components/AppButton';
+import { useSignOut } from '@/src/hooks/useSignOut';
 
 export default function Pending() {
+  const signOut = useSignOut();
   const [refreshing, setRefreshing] = useState(false);
 
   async function onRefresh() {
@@ -23,7 +24,7 @@ export default function Pending() {
       refreshing={refreshing}
       onRefresh={onRefresh}
       footer={
-        <AppButton variant="text" onPress={() => signOut(auth)} tone="onDark">
+        <AppButton variant="text" onPress={signOut} tone="onDark">
           Sign out
         </AppButton>
       }

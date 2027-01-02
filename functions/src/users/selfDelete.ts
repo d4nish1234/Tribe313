@@ -12,7 +12,10 @@ export const selfDeleteAccount = onCall({ timeoutSeconds: 300 }, async (req) => 
   // Data first, sign-in last: if anything fails the user can still sign in
   // and retry, instead of being left with no account but orphaned data.
   const purged = await purgeUserData(uid);
-  await db.doc(`users/${uid}`).delete().catch(() => undefined);
+  const batch = db.batch();
+  batch.delete(db.doc(`users/${uid}`));
+  batch.delete(db.doc(`userPrivate/${uid}`));
+  await batch.commit();
   await authAdmin.deleteUser(uid);
 
   logger.info('selfDeleteAccount', { uid, ...purged });

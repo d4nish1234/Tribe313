@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { HelperText, TextInput } from 'react-native-paper';
 import { router } from 'expo-router';
 import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { authErrorMessage } from '@/src/lib/authErrors';
@@ -31,14 +31,21 @@ export default function Signup() {
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
       await updateProfile(cred.user, { displayName: `${firstName} ${lastName}`.trim() });
-      // onUserCreate function will seed the user doc. As a safety net, also write a
-      // minimal client-side doc so the profile has names even if the function is cold.
+      const ref = doc(db, 'users', cred.user.uid);
+      const mine = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        // If this write doesn't land, the auth gate asks again on the one-time screen.
+        ...termsAcceptance(serverTimestamp()),
+        updatedAt: serverTimestamp(),
+      };
+      // The onUserCreate function makes this doc too, and either can be first.
+      // The rules refuse the rest of these fields once it exists, so then only
+      // add what the server can't know.
       await setDoc(
-        doc(db, 'users', cred.user.uid),
+        ref,
         {
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          email: email.trim(),
+          ...mine,
           status: 'pending',
           isAdmin: false,
           shareLocation: false,
@@ -46,13 +53,13 @@ export default function Signup() {
           badges: [],
           attendedEventIds: [],
           missedEventCount: 0,
-          // If this write doesn't land, the auth gate asks again on the one-time screen.
-          ...termsAcceptance(serverTimestamp()),
           createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
         },
         { merge: true },
-      );
+      ).catch((e) => {
+        if (e?.code !== 'permission-denied') throw e;
+        return updateDoc(ref, mine);
+      });
       await sendEmailVerification(cred.user);
       // No navigation here: the auth gate moves to /verify once the account exists.
     } catch (e) {

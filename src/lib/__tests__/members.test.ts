@@ -93,6 +93,11 @@ describe('isDemoAccount', () => {
     expect(demo(' danishsumroo+x@gmail.com ')).toBe(true);
   });
 
+  it('goes by the server’s mark when the email is hidden, as it is from members', () => {
+    expect(isDemoAccount({ isDemo: true })).toBe(true);
+    expect(isDemoAccount({})).toBe(false);
+  });
+
   it('does not match other addresses', () => {
     expect(demo(undefined)).toBe(false);
     expect(demo('')).toBe(false);

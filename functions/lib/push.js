@@ -41,26 +41,29 @@ async function sendPushes(targets, payload) {
         if (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered') {
             const uid = targets[i]?.uid;
             if (uid) {
-                await admin_1.db.doc(`users/${uid}`).update({ expoPushToken: null }).catch(() => undefined);
+                await admin_1.db.doc(`userPrivate/${uid}`).update({ expoPushToken: null }).catch(() => undefined);
             }
         }
     }));
 }
+/**
+ * The phones of these people (`users` docs), from their private docs. Someone
+ * whose details haven't been moved yet (users/privateData.ts) still has the
+ * token on the `users` doc.
+ */
+async function phonesOf(users) {
+    if (!users.length)
+        return [];
+    const priv = await admin_1.db.getAll(...users.map((d) => admin_1.db.doc(`userPrivate/${d.id}`)), { fieldMask: ['expoPushToken'] });
+    return users.flatMap((d, i) => {
+        const token = priv[i].get('expoPushToken') ?? d.get('expoPushToken');
+        return token ? [{ token, uid: d.id }] : [];
+    });
+}
+const approvedWithPushes = () => admin_1.db.collection('users').where('status', '==', 'approved').where('notificationsEnabled', '==', true).get();
 async function targetsForAllApproved(excludeUid) {
-    const snap = await admin_1.db
-        .collection('users')
-        .where('status', '==', 'approved')
-        .where('notificationsEnabled', '==', true)
-        .get();
-    const out = [];
-    for (const d of snap.docs) {
-        const data = d.data();
-        if (d.id === excludeUid)
-            continue;
-        if (data.expoPushToken)
-            out.push({ token: data.expoPushToken, uid: d.id });
-    }
-    return out;
+    const snap = await approvedWithPushes();
+    return phonesOf(snap.docs.filter((d) => d.id !== excludeUid));
 }
 /** Approved members with notifications on and the Challenge switch on (coaches always). */
 async function targetsForChallenge() {
@@ -68,42 +71,15 @@ async function targetsForChallenge() {
     // challenges are coaches-only, so only coaches get the push.
     const config = await admin_1.db.doc('config/app').get();
     const released = config.get('CHALLENGES') === 'everyone';
-    const snap = await admin_1.db
-        .collection('users')
-        .where('status', '==', 'approved')
-        .where('notificationsEnabled', '==', true)
-        .get();
-    const out = [];
-    for (const d of snap.docs) {
-        const data = d.data();
-        if (!data.isAdmin && (!released || data.access?.challenge === false))
-            continue;
-        if (data.expoPushToken)
-            out.push({ token: data.expoPushToken, uid: d.id });
-    }
-    return out;
+    const snap = await approvedWithPushes();
+    return phonesOf(snap.docs.filter((d) => d.get('isAdmin') || (released && d.get('access')?.challenge !== false)));
 }
 async function targetsForAdmins(excludeUid) {
     const snap = await admin_1.db.collection('users').where('isAdmin', '==', true).get();
-    const out = [];
-    for (const d of snap.docs) {
-        if (d.id === excludeUid)
-            continue;
-        const data = d.data();
-        if (data.notificationsEnabled === false)
-            continue;
-        if (data.expoPushToken)
-            out.push({ token: data.expoPushToken, uid: d.id });
-    }
-    return out;
+    return phonesOf(snap.docs.filter((d) => d.id !== excludeUid && d.get('notificationsEnabled') !== false));
 }
 async function targetForUser(uid) {
     const d = await admin_1.db.doc(`users/${uid}`).get();
-    const data = d.data();
-    if (!data?.expoPushToken)
-        return [];
-    if (data.notificationsEnabled === false)
-        return [];
-    return [{ token: data.expoPushToken, uid }];
+    return d.exists && d.get('notificationsEnabled') !== false ? phonesOf([d]) : [];
 }
 //# sourceMappingURL=push.js.map

@@ -50,7 +50,7 @@ export default function WorkoutItem() {
   const sections = draft.sections.filter((s) => s.items.length > 0 || s.id === section);
 
   async function choose() {
-    const picked = await pickOne({
+    const got = await pickOne({
       title: 'Choose exercise',
       items: exercisePickItems(),
       filters: REGION_FILTERS,
@@ -59,7 +59,6 @@ export default function WorkoutItem() {
       searchPlaceholder: 'Search, or type a name',
       note: 'Not in the list? Type its name and it’s saved as text.',
     });
-    const got = picked?.[0];
     if (!got) return;
     const match = lib.get(got);
     if (match) {

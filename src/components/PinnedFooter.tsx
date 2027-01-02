@@ -1,28 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardCover } from '@/src/hooks/useKeyboardCover';
 import { palette } from '@/src/theme';
-
-/** How much of the screen the keyboard covers. Stays 0 on Android, as before. */
-function useKeyboardHeight() {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const show = Keyboard.addListener('keyboardWillShow', (e) => {
-      Keyboard.scheduleLayoutAnimation(e);
-      setHeight(e.endCoordinates.height);
-    });
-    const hide = Keyboard.addListener('keyboardWillHide', (e) => {
-      Keyboard.scheduleLayoutAnimation(e);
-      setHeight(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return height;
-}
 
 /**
  * A screen's main button, pinned under the scrolling part and always in view:
@@ -32,10 +12,11 @@ function useKeyboardHeight() {
  */
 export function PinnedFooter({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardHeight();
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  const keyboard = useKeyboardCover(ref);
   return (
-    <View style={[styles.footer, { marginBottom: keyboard, paddingBottom: keyboard ? 12 : 12 + insets.bottom }]}>
-      {children}
+    <View ref={ref} collapsable={false} style={{ paddingBottom: keyboard }}>
+      <View style={[styles.footer, { paddingBottom: keyboard ? 12 : 12 + insets.bottom }]}>{children}</View>
     </View>
   );
 }

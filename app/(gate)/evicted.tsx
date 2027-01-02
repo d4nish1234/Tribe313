@@ -1,13 +1,14 @@
 import { View } from 'react-native';
 import { Switch, Text } from 'react-native-paper';
-import { signOut } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useAuth } from '@/src/contexts/AuthContext';
-import { auth, db } from '@/src/firebase/config';
+import { db } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { AppButton } from '@/src/components/AppButton';
+import { useSignOut } from '@/src/hooks/useSignOut';
 
 export default function Evicted() {
+  const signOut = useSignOut();
   const { firebaseUser, appUser } = useAuth();
   const enabled = !!appUser?.notificationsEnabled;
 
@@ -20,7 +21,7 @@ export default function Evicted() {
     <AuthScreen
       title="You were evicted"
       footer={
-        <AppButton variant="text" onPress={() => signOut(auth)} tone="onDark">
+        <AppButton variant="text" onPress={signOut} tone="onDark">
           Sign out
         </AppButton>
       }

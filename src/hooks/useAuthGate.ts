@@ -1,15 +1,13 @@
 import { useEffect } from 'react';
 import { router, useSegments } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
-import { needsTerms } from '../lib/terms';
-
-type Target = '/login' | '/verify' | '/terms' | '/pending' | '/evicted' | '/training';
+import { gateScreen, type GateScreen } from '../lib/gate';
 
 // Several layouts mount this hook, and during a transition two of them can
 // run before `segments` updates. Skip a repeat of the same redirect so the
 // screen doesn't slide in twice.
-let last: { to: Target; at: number } | null = null;
-function go(to: Target, fromApp = false) {
+let last: { to: GateScreen; at: number } | null = null;
+function go(to: GateScreen, fromApp = false) {
   const now = Date.now();
   if (last && last.to === to && now - last.at < 1000) return;
   last = { to, at: now };
@@ -35,38 +33,17 @@ export function useAuthGate() {
     if (group === 'waiver') return;
     const inApp = group !== '(auth)' && group !== '(gate)';
 
-    if (!firebaseUser) {
-      if (group !== '(auth)') go('/login', inApp);
-      return;
-    }
-
-    if (!emailVerified) {
-      if (segments.join('/') !== '(auth)/verify') go('/verify', inApp);
-      return;
-    }
-
-    if (!appUser) return;
-
-    if (appUser.status === 'evicted') {
-      if (segments.join('/') !== '(gate)/evicted') go('/evicted', inApp);
-      return;
-    }
-
-    // Before pending, so new and waiting members agree too.
-    if (needsTerms(appUser)) {
-      if (segments.join('/') !== '(gate)/terms') go('/terms', inApp);
-      return;
-    }
-
-    if (appUser.status === 'pending') {
-      if (segments.join('/') !== '(gate)/pending') go('/pending', inApp);
-      return;
-    }
-
-    if (appUser.status === 'approved' && (group === '(auth)' || group === '(gate)')) {
+    const to = gateScreen({ signedIn: !!firebaseUser, emailVerified, appUser });
+    if (!to) return;
+    if (to === '/training') {
       // Straight to Training: '/' is app/index.tsx, which would redirect a
       // second time and slide the tabs in twice.
-      go('/training');
+      if (!inApp) go(to);
+    } else if (to === '/login') {
+      // Sign up and reset are fine too, signed out.
+      if (group !== '(auth)') go(to, inApp);
+    } else if (segments.join('/') !== `${to === '/verify' ? '(auth)' : '(gate)'}${to}`) {
+      go(to, inApp);
     }
   }, [loading, firebaseUser?.uid, emailVerified, appUser?.status, appUser?.termsVersion, segments]);
 }

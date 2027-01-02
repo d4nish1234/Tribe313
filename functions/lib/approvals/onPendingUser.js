@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.onUserStatusChange = exports.onUserPending = void 0;
 const firestore_1 = require("firebase-functions/v2/firestore");
 const admin_1 = require("../lib/admin");
+const seedAdmin_1 = require("../auth/seedAdmin");
 const push_1 = require("../push");
 const approvals_1 = require("../shared/approvals");
 /**
@@ -22,9 +23,12 @@ async function notify(uid, before, after) {
     const user = await admin_1.authAdmin.getUser(uid).catch(() => null);
     if (!user?.emailVerified)
         return;
+    // Someone on the coach list doesn't wait for approval.
+    if (await (0, seedAdmin_1.grantIfAllowlisted)(user))
+        return;
     await (0, push_1.sendPushes)(await (0, push_1.targetsForAdmins)(), {
         title: 'New member pending',
-        body: `${(0, approvals_1.pendingName)(after)} is awaiting approval.`,
+        body: `${(0, approvals_1.pendingName)({ ...after, email: user.email })} is awaiting approval.`,
         data: { type: 'pending-approval', uid },
     });
 }

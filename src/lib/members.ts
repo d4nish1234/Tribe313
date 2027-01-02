@@ -1,4 +1,5 @@
 import type { AppUser } from '../types';
+import { isDemoEmail } from './privacy';
 import { matchesWords } from './search';
 
 export type MemberSort = 'name' | 'lastAttended';
@@ -12,22 +13,18 @@ export interface MemberGroups {
 }
 
 /**
- * Test accounts: danishsumroo@gmail.com and any Gmail "+" alias of it
- * (danishsumroo+anything@gmail.com, including an empty suffix). Add more
- * patterns here.
+ * A test account. The server marks them (`isDemo`), because members can't see
+ * anyone's email; the email still decides for your own sign-in.
  */
-const DEMO_EMAILS = [/^danishsumroo(\+[^@]*)?@gmail\.com$/i];
-
-export function isDemoAccount(u: Pick<AppUser, 'email'>): boolean {
-  const email = u.email?.trim();
-  return !!email && DEMO_EMAILS.some((re) => re.test(email));
+export function isDemoAccount(u: Pick<AppUser, 'email' | 'isDemo'>): boolean {
+  return u.isDemo === true || isDemoEmail(u.email);
 }
 
 /**
  * Everyone except demo accounts. Use it for anything people see (boards,
  * counts, lists), so demo accounts are left out the same way everywhere.
  */
-export function withoutDemo<T extends Pick<AppUser, 'email'>>(users: readonly T[]): T[] {
+export function withoutDemo<T extends Pick<AppUser, 'email' | 'isDemo'>>(users: readonly T[]): T[] {
   return users.filter((u) => !isDemoAccount(u));
 }
 
@@ -38,7 +35,7 @@ export function withoutDemo<T extends Pick<AppUser, 'email'>>(users: readonly T[
  */
 export function rowsForReal<T extends { uid: string }>(
   rows: readonly T[],
-  users: readonly Pick<AppUser, 'uid' | 'email'>[],
+  users: readonly Pick<AppUser, 'uid' | 'email' | 'isDemo'>[],
 ): T[] {
   const real = new Set(withoutDemo(users).map((u) => u.uid));
   return rows.filter((r) => real.has(r.uid));

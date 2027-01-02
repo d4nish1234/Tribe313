@@ -11,9 +11,9 @@ export const deactivateUser = onCall<{ uid: string }>(async (req) => {
 
   await db.doc(`users/${targetUid}`).update({
     status: 'evicted',
-    expoPushToken: null,
     updatedAt: FieldValue.serverTimestamp(),
   });
+  await db.doc(`userPrivate/${targetUid}`).set({ expoPushToken: null }, { merge: true });
   // Off the leaderboard; their app puts them back if they're reinstated.
   await db.doc(`leaderboard/${targetUid}`).delete();
 

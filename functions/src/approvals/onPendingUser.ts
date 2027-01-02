@@ -1,5 +1,6 @@
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { authAdmin } from '../lib/admin';
+import { grantIfAllowlisted } from '../auth/seedAdmin';
 import { sendPushes, targetsForAdmins } from '../push';
 import { pendingName, shouldNotifyPending, type UserDocLike } from '../shared/approvals';
 
@@ -18,9 +19,11 @@ async function notify(uid: string, before: UserDocLike | null, after: UserDocLik
   if (!shouldNotifyPending(before, after)) return;
   const user = await authAdmin.getUser(uid).catch(() => null);
   if (!user?.emailVerified) return;
+  // Someone on the coach list doesn't wait for approval.
+  if (await grantIfAllowlisted(user)) return;
   await sendPushes(await targetsForAdmins(), {
     title: 'New member pending',
-    body: `${pendingName(after)} is awaiting approval.`,
+    body: `${pendingName({ ...after, email: user.email })} is awaiting approval.`,
     data: { type: 'pending-approval', uid },
   });
 }

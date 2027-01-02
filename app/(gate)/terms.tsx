@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text } from 'react-native-paper';
-import { signOut } from 'firebase/auth';
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/src/firebase/config';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { AppButton } from '@/src/components/AppButton';
+import { useSignOut } from '@/src/hooks/useSignOut';
 import { TermsChecks, WaiverLink } from '@/src/components/TermsChecks';
 import { WAIVER_SUMMARY, termsAcceptance } from '@/src/lib/terms';
 import { palette } from '@/src/theme';
@@ -17,6 +17,7 @@ import { palette } from '@/src/theme';
  * there's no navigation here.
  */
 export default function Terms() {
+  const signOut = useSignOut();
   const [adult, setAdult] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,7 +43,7 @@ export default function Terms() {
       title="Before you continue"
       subtitle="We’ve added a waiver for everyone in 313 Tribe. Please read it and agree to keep going."
       footer={
-        <AppButton variant="text" onPress={() => signOut(auth)} tone="onDark">
+        <AppButton variant="text" onPress={signOut} tone="onDark">
           Sign out
         </AppButton>
       }
